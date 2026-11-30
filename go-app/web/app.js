@@ -636,7 +636,7 @@
       ? '<circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>'
       : '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>';
     const metaTheme = $("meta-theme-color");
-    if (metaTheme) metaTheme.setAttribute("content", isDark ? "#11161C" : "#0B6678");
+    if (metaTheme) metaTheme.setAttribute("content", isDark ? "#0E1417" : "#F5F8FA");
     localStorage.setItem("midea-theme", isDark ? "dark" : "light");
     if (currentHistory && activeView === "charts") renderChart();
   }
@@ -1260,9 +1260,12 @@
       const targetPath = pts.map((p, i) => (i === 0 ? "M" : "L") + xFor(i).toFixed(1) + "," + yTemp(p.target_temp).toFixed(1)).join(" ");
       const indoorPath = pts.map((p, i) => (i === 0 ? "M" : "L") + xFor(i).toFixed(1) + "," + yTemp(p.indoor_temp).toFixed(1)).join(" ");
 
-      out += '<path d="' + hzPath + '" fill="none" stroke="' + cPower + '" stroke-width="1.8" stroke-dasharray="4 3"/>';
-      out += '<path d="' + targetPath + '" fill="none" stroke="' + cThermal + '" stroke-width="2"/>';
-      out += '<path d="' + indoorPath + '" fill="none" stroke="' + cAccent + '" stroke-width="2.6"/>';
+      const areaPath = indoorPath + " L" + xFor(pts.length - 1).toFixed(1) + "," + (padT + plotH).toFixed(1) + " L" + xFor(0).toFixed(1) + "," + (padT + plotH).toFixed(1) + " Z";
+      out += '<defs><linearGradient id="t1-grad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="' + cAccent + '" stop-opacity="0.26"/><stop offset="100%" stop-color="' + cAccent + '" stop-opacity="0"/></linearGradient></defs>';
+      out += '<path d="' + areaPath + '" fill="url(#t1-grad)"/>';
+      out += '<path d="' + hzPath + '" fill="none" stroke="' + cPower + '" stroke-width="1.9" stroke-linecap="round" stroke-dasharray="5 4"/>';
+      out += '<path d="' + targetPath + '" fill="none" stroke="' + cThermal + '" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>';
+      out += '<path d="' + indoorPath + '" fill="none" stroke="' + cAccent + '" stroke-width="2.9" stroke-linecap="round" stroke-linejoin="round"/>';
 
       const idx = selectedChartIdx !== null && selectedChartIdx >= 0 && selectedChartIdx < pts.length
         ? selectedChartIdx
@@ -1338,7 +1341,8 @@
         const isSel = selectedChartIdx === h;
         const fill = isSel ? cThermal : (v > 0 ? cAccent : cBorder);
         out += '<rect data-idx="' + h + '" x="' + slotX.toFixed(1) + '" y="' + padT + '" width="' + barGap.toFixed(1) + '" height="' + plotH + '" fill="transparent"/>';
-        out += '<rect data-idx="' + h + '" x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + barW.toFixed(1) + '" height="' + Math.max(2, bh).toFixed(1) + '" rx="2" fill="' + fill + '"/>';
+        const rxH = Math.min(barW / 2, 8).toFixed(1);
+        out += '<rect data-idx="' + h + '" x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + barW.toFixed(1) + '" height="' + Math.max(4, bh).toFixed(1) + '" rx="' + rxH + '" fill="' + fill + '"/>';
         const stepH = isNarrow && chartZoom === 1 ? 4 : 3;
         if (h % stepH === 0) {
           out += '<text x="' + (x + barW / 2).toFixed(1) + '" y="' + (H - 8) + '" text-anchor="middle" font-size="' + fontSz + '" fill="' + cMuted + '">' + String(h).padStart(2, "0") + "</text>";
@@ -1402,7 +1406,8 @@
       const y = padT + plotH - bh;
       const isSel = selectedChartIdx === idx;
       out += '<rect data-idx="' + idx + '" x="' + slotX.toFixed(1) + '" y="' + padT + '" width="' + slot.toFixed(1) + '" height="' + plotH + '" fill="transparent"/>';
-      out += '<rect data-idx="' + idx + '" x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + barW.toFixed(1) + '" height="' + Math.max(2, bh).toFixed(1) + '" rx="3" fill="' + (isSel ? cThermal : cAccent) + '"/>';
+      const rxD = Math.min(barW / 2, 10).toFixed(1);
+      out += '<rect data-idx="' + idx + '" x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + barW.toFixed(1) + '" height="' + Math.max(4, bh).toFixed(1) + '" rx="' + rxD + '" fill="' + (isSel ? cThermal : cAccent) + '"/>';
       const stepLabel = daily.length > 10 ? 5 : 1;
       if (idx % stepLabel === 0 || idx === daily.length - 1) {
         out += '<text x="' + (x + barW / 2).toFixed(1) + '" y="' + (H - 8) + '" text-anchor="middle" font-size="' + fontSz + '" fill="' + cMuted + '">' + d.date.slice(5) + "</text>";
