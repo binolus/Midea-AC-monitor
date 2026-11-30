@@ -4,6 +4,12 @@ All notable changes to **Midea AC Monitor** are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [0.2.1] - 2026-11-30
+
+### Changed
+- **Web / OpenWrt PWA Material 3 Expressive Redesign**: unified browser & PWA UI with Android v0.2.0 (`app.css`, `app.js`, `index.html`), adding tonal surface hierarchy, expressive connected button groups, morphing toggles, floating mobile pill dock, gradient live charts, capsule bar charts, and Android 16 grouped settings.
+- **Persistent Android Release Signing**: configured permanent release keystore via GitHub Actions Secrets so future APK updates install smoothly in-place without uninstalling or losing saved settings.
+
 ## [0.2.0] - 2026-11-30
 
 ### Changed
@@ -45,6 +51,7 @@ First public release combining the zero-dependency OpenWrt Go monitoring daemon/
 #### CI / CD (`.github/workflows/build-release.yml`)
 - Automated GitHub Actions builds for signed Android APK (`midea-ac-monitor-v*.apk`) and OpenWrt static binaries (`mipsle`, `arm64`, `amd64`), with automatic GitHub Release publishing on version tags.
 
+[0.2.1]: https://github.com/binolus/Midea-AC-monitor/releases/tag/v0.2.1
 [0.2.0]: https://github.com/binolus/Midea-AC-monitor/releases/tag/v0.2.0
 [0.1.1]: https://github.com/binolus/Midea-AC-monitor/releases/tag/v0.1.1
 [0.1.0]: https://github.com/binolus/Midea-AC-monitor/releases/tag/v0.1.0
