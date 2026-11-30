@@ -10,6 +10,17 @@ history.json
 dist/
 *.exe
 *.bin
+*.apk
+*.aab
+*.keystore
+*.jks
+
+# Android Studio / Gradle local build files
+android/.gradle/
+android/.idea/
+android/build/
+android/app/build/
+android/local.properties
 
 # Python & OS cache
 __pycache__/

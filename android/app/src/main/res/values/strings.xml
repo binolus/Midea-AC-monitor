@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">Midea AC Monitor</string>
+    <string name="widget_name">Midea AC Control</string>
+    <string name="tile_label">Midea AC</string>
+</resources>

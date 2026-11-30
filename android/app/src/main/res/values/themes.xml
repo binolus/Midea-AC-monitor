@@ -1,0 +1,5 @@
+<resources>
+    <style name="Theme.MideaACMonitor" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:statusBarColor">#0B6678</item>
+    </style>
+</resources>

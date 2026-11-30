@@ -1,0 +1,131 @@
+name: Build Android APK & OpenWrt Binaries
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-android:
+    name: Build Android APK
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle 8.10.2
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.10.2'
+
+      - name: Determine release version
+        id: ver
+        shell: bash
+        run: |
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            echo "tag=${GITHUB_REF#refs/tags/}" >> "$GITHUB_OUTPUT"
+          else
+            echo "tag=v0.1.0-dev-${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build Android Release APK
+        working-directory: android
+        run: gradle :app:assembleRelease --no-daemon --stacktrace
+
+      - name: Package APK
+        shell: bash
+        run: |
+          mkdir -p out-android
+          cp android/app/build/outputs/apk/release/app-release.apk "out-android/midea-ac-monitor-${{ steps.ver.outputs.tag }}.apk"
+          ls -lh out-android/
+
+      - name: Upload Android APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-apk
+          path: out-android/*.apk
+
+  build-openwrt:
+    name: Build OpenWrt Go Binaries
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Go 1.24
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.24'
+
+      - name: Run go vet
+        working-directory: go-app
+        run: go vet ./...
+
+      - name: Cross-compile static Linux binaries
+        working-directory: go-app
+        shell: bash
+        run: |
+          mkdir -p ../out-openwrt
+          CGO_ENABLED=0 GOOS=linux GOARCH=mipsle GOMIPS=softfloat go build -trimpath -ldflags="-s -w" -o ../out-openwrt/midea-monitor-linux-mipsle .
+          CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -trimpath -ldflags="-s -w" -o ../out-openwrt/midea-monitor-linux-arm64 .
+          CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o ../out-openwrt/midea-monitor-linux-amd64 .
+          ls -lh ../out-openwrt/
+
+      - name: Upload OpenWrt binary artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: openwrt-binaries
+          path: out-openwrt/*
+
+  release:
+    name: Publish GitHub Release
+    needs: [build-android, build-openwrt]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download Android APK
+        uses: actions/download-artifact@v4
+        with:
+          name: android-apk
+          path: release-assets
+
+      - name: Download OpenWrt binaries
+        uses: actions/download-artifact@v4
+        with:
+          name: openwrt-binaries
+          path: release-assets
+
+      - name: Extract changelog notes for tag
+        id: notes
+        shell: bash
+        run: |
+          TAG="${GITHUB_REF#refs/tags/}"
+          VER="${TAG#v}"
+          awk -v v="[$VER]" '
+            $0 ~ "^## " && index($0, v) > 0 { found=1; next }
+            $0 ~ "^## " && found { exit }
+            found { print }
+          ' CHANGELOG.md > release-notes.md
+          if [ ! -s release-notes.md ]; then
+            echo "Release $TAG of Midea AC Monitor (Android APK + OpenWrt Go binaries)." > release-notes.md
+          fi
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: "Midea AC Monitor ${{ github.ref_name }}"
+          body_path: release-notes.md
+          files: release-assets/*

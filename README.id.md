@@ -89,6 +89,17 @@ Protokol lokal Midea V3 membutuhkan pasangan `token` dan `key` yang diambil satu
 
 ---
 
+## Aplikasi Android Native (`android/`)
+
+Aplikasi Android native (Kotlin + Jetpack Compose) yang terhubung langsung ke API router OpenWrt kamu dengan fitur khusus Android:
+
+- **Otomatis LAN -> Tailscale**: mencoba alamat LAN rumah terlebih dulu, dan otomatis pindah ke IP Tailscale saat kamu di luar rumah.
+- **Widget Layar Utama**: tampilkan `T1`, `Target`, `Watt`, biaya hari ini, `Hz`, `RPM`, lengkap dengan tombol langsung `Power`, `-0,5`, `+0,5`, dan `Refresh`.
+- **Quick Settings Tile**: tarik panel notifikasi Android untuk lihat `T1` + `Watt` dan nyalakan/matikan AC dalam 1 ketuk.
+- **Fitur Lengkap Setara PWA**: Remote, Kalender Daya & Biaya 10 tahun, Grafik interaktif (seret jari & zoom) + Tabel, Diagnosa, Bahasa ID/EN, dan bar status kustom.
+
+Unduh APK siap pasang langsung dari halaman [GitHub Releases](https://github.com/binolus/Midea-AC-monitor/releases) (dibangun otomatis lewat GitHub Actions). Lihat [CHANGELOG.md](CHANGELOG.md) untuk daftar perubahan tiap versi.
+
 ## Build dari Source
 
 Prasyarat: **Go 1.24+** (tanpa dependensi eksternal / zero third-party Go modules, `CGO_ENABLED=0`).

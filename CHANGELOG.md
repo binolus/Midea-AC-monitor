@@ -1,0 +1,32 @@
+# Changelog
+
+All notable changes to **Midea AC Monitor** are documented in this file.
+
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
+
+## [0.1.0] - 2026-11-30
+
+First public release combining the zero-dependency OpenWrt Go monitoring daemon/PWA and the native Android client app.
+
+### Added
+
+#### Native Android App (`android/`, Jetpack Compose + Material 3)
+- **Full Router-Connected Native Client**: talks directly to the OpenWrt daemon REST API with automatic **LAN -> Tailscale** fallback (fast 2.2s LAN timeout before switching to Tailscale when away from home).
+- **Home Screen Widget**: live `T1`, `Target`, `Watt`, today's cost, compressor `Hz`, fan `RPM`, plus one-tap `Power`, `-0.5`, `+0.5`, and `Refresh` controls.
+- **Quick Settings Tile**: pull down Android Quick Settings to inspect `T1` + `Watt` and toggle AC power in one tap.
+- **3-Tab Dashboard**:
+  - **Remote**: typable Target Temp (`16-30 °C`), `±0.5 °C` steppers, Mode, Fan Speed, 2-button Swing (`Off` / `Vertical`), `ECO`, `Turbo`, `Sleep`, `LED Display`, `Follow Me` sensor indicator, `Anti-Bego` / `Anti-Overcool` router automation, and live `Auto-Off Timer` countdown.
+  - **Power & Cost**: real-time wattage & cost/hr, compressor load bar, Today / Month / Total meter stats, **10-Year Monthly Power & Cost Calendar** with per-day hourly breakdown, 6 PCB hardware sensors (`T1-T4`, `Hz`, `RPM`), and localized Inverter Diagnostics.
+  - **Charts & Table**: interactive Compose Canvas charts (`Live` `30m / 1h / 4h`, `Hourly`, `30 Days`) with touch-drag scrubbing at `1x` zoom, `2x / 3x` horizontal zoom & pan, and summary data tables.
+- **Bilingual & Customizable**: Bahasa Indonesia / English switcher, System / Light / Dark themes (WCAG AA palette), and customizable 5-item top status bar (`T1`, `Target`, `Watt`, `Hz`, `RPM`).
+
+#### OpenWrt Go Daemon & Web PWA (`go-app/`)
+- **Zero-Dependency Static Go Binary**: runs 24/7 on OpenWrt routers (`mipsle`, `arm64`, `amd64`) via `procd` with local Midea LAN V2/V3 protocol.
+- **Flash-Safe Storage & 10-Year History**: 10s telemetry ring buffer in RAM (`/tmp`), daily + hourly kWh records retained up to `3,650 days` (10 years) on `/overlay` with minimal flash writes.
+- **Router Automation**: `Anti-Bego` (Auto-Turbo when stalled `T1 - Target > +1.0 °C` at `1-35 Hz` for 4 min), `Anti-Overcool` (`+1 °C` guard at minimum floor), and persistent `Auto-Off Timer`.
+- **Web PWA**: full 3-tab mobile/desktop interface with 10-year monthly cost calendar, touch-drag chart scrubbing, customizable status bar, and EN/ID toggle.
+
+#### CI / CD (`.github/workflows/build-release.yml`)
+- Automated GitHub Actions builds for signed Android APK (`midea-ac-monitor-v*.apk`) and OpenWrt static binaries (`mipsle`, `arm64`, `amd64`), with automatic GitHub Release publishing on version tags.
+
+[0.1.0]: https://github.com/binolus/Midea-AC-monitor/releases/tag/v0.1.0

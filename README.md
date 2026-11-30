@@ -89,6 +89,17 @@ Midea LAN V3 devices require a one-time `token` and `key` pair fetched from your
 
 ---
 
+## Native Android App (`android/`)
+
+A full native Kotlin + Jetpack Compose Android client connects directly to your OpenWrt router API and adds Android-native conveniences:
+
+- **Automatic LAN -> Tailscale Fallback**: tries your home LAN router first, and falls back to your Tailscale IP when you are away from home.
+- **Home Screen Widget**: live `T1`, `Target`, `Watt`, today's cost, `Hz`, `RPM`, plus one-tap `Power`, `-0.5`, `+0.5`, and `Refresh`.
+- **Quick Settings Tile**: toggle AC power and inspect live `T1` + `Watt` directly from the Android notification shade.
+- **Full Feature Parity**: Remote controls, 10-year Power & Cost Calendar, interactive touch-drag Charts + Tables, Diagnostics, EN/ID switcher, and customizable 5-item status bar.
+
+Download the pre-built APK from the [GitHub Releases](https://github.com/binolus/Midea-AC-monitor/releases) page (built automatically by GitHub Actions). See [CHANGELOG.md](CHANGELOG.md) for release notes.
+
 ## Build from Source
 
 Prerequisite: **Go 1.24+** (zero external Go dependencies, `CGO_ENABLED=0`).
