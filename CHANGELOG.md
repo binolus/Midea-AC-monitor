@@ -4,6 +4,15 @@ All notable changes to **Midea AC Monitor** are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [0.2.0] - 2026-11-30
+
+### Changed
+- **Material 3 Expressive UI Redesign (Android)**: complete visual overhaul inspired by Material 3 Expressive and Morphe Manager design language:
+  - **Material You Dynamic Color (Android 12+)**: adaptive wallpaper-driven color tokens with toggle in Settings and curated deep teal/slate fallback palette.
+  - **Floating Pill Navigation Dock**: floating rounded bottom dock with spring-animated active pill and haptic feedback.
+  - **Expressive Connected Button Groups & Morphing Toggles**: pill outer corners, crisp inner seams, spring-physics shape morphing on selection (`Mode`, `Fan`, `Swing`, `ECO`, `Turbo`, `Sleep`, `LED`, `Anti-Bego`, `Anti-Overcool`, `Timer`).
+  - **Tonal Surface Hierarchy**: borderless nested `surfaceContainer` elevation cards (`28dp` / `22dp` radii), thick capsule compressor progress bar, gradient-filled live telemetry chart, capsule bar charts, and Android 16 grouped stack settings cards.
+
 ## [0.1.1] - 2026-11-30
 
 ### Fixed
@@ -36,5 +45,6 @@ First public release combining the zero-dependency OpenWrt Go monitoring daemon/
 #### CI / CD (`.github/workflows/build-release.yml`)
 - Automated GitHub Actions builds for signed Android APK (`midea-ac-monitor-v*.apk`) and OpenWrt static binaries (`mipsle`, `arm64`, `amd64`), with automatic GitHub Release publishing on version tags.
 
+[0.2.0]: https://github.com/binolus/Midea-AC-monitor/releases/tag/v0.2.0
 [0.1.1]: https://github.com/binolus/Midea-AC-monitor/releases/tag/v0.1.1
 [0.1.0]: https://github.com/binolus/Midea-AC-monitor/releases/tag/v0.1.0

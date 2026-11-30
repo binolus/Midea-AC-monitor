@@ -18,7 +18,10 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             val ui by vm.ui.collectAsState()
-            MideaMonitorTheme(themeMode = ui.prefs.themeMode) {
+            MideaMonitorTheme(
+                themeMode = ui.prefs.themeMode,
+                dynamicColor = ui.prefs.dynamicColor
+            ) {
                 AppShell(vm)
             }
         }

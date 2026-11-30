@@ -246,6 +246,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         fallbackUrl: String,
         lang: String,
         themeMode: String,
+        dynamicColor: Boolean,
         strip: StripPrefs,
         tariffIdr: Double?,
         beepOn: Boolean?
@@ -255,6 +256,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             fallbackUrl = fallbackUrl.trim().trimEnd('/'),
             lang = lang,
             themeMode = themeMode,
+            dynamicColor = dynamicColor,
             strip = strip,
             configured = true
         )

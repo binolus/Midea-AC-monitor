@@ -3,7 +3,6 @@ package com.binolus.mideaacmonitor.ui
 import android.graphics.Paint
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
@@ -12,13 +11,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
@@ -35,9 +34,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
@@ -73,38 +75,36 @@ fun ChartsTab(ui: UiState, vm: MainViewModel) {
         modifier = Modifier
             .fillMaxWidth()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 104.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        PanelCard {
-            Text(
-                text = if (en) "Charts & History Table" else "Grafik & Tabel Riwayat",
-                color = c.ink,
-                fontSize = 17.sp,
-                fontWeight = FontWeight.Bold
-            )
+        ExpressiveCard(cornerRadius = ExpressiveShape.ExtraLarge, contentPadding = 18.dp) {
+            SectionLabel(if (en) "Charts & Telemetry" else "Grafik & Telemetri")
 
-            // Sub-tabs: Live / Hourly / 30 Days
             val tabs = listOf(
                 "live" to "Live",
                 "hourly" to (if (en) "Hourly" else "Per Jam"),
                 "daily" to (if (en) "30 Days" else "30 Hari")
             )
-            SegmentedChoiceRow(options = tabs.map { it.second to (ui.chartTab == it.first) }) { idx ->
+            ExpressiveConnectedGroup(
+                options = tabs.map { ConnectedOption(it.second, ui.chartTab == it.first) }
+            ) { idx ->
                 vm.setChartTab(tabs[idx].first)
                 selectedIdx = null
             }
 
-            // Range (for Live) + Zoom
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 if (ui.chartTab == "live") {
-                    val ranges = listOf(30 to (if (en) "30m" else "30m"), 60 to (if (en) "1h" else "1j"), 240 to (if (en) "4h" else "4j"))
+                    val ranges = listOf(30 to "30m", 60 to (if (en) "1h" else "1j"), 240 to (if (en) "4h" else "4j"))
                     Box(modifier = Modifier.weight(1.2f)) {
-                        SegmentedChoiceRow(options = ranges.map { it.second to (ui.liveRangeMin == it.first) }) { i ->
+                        ExpressiveConnectedGroup(
+                            options = ranges.map { ConnectedOption(it.second, ui.liveRangeMin == it.first) },
+                            compact = true
+                        ) { i ->
                             vm.setLiveRange(ranges[i].first)
                             selectedIdx = null
                         }
@@ -112,30 +112,29 @@ fun ChartsTab(ui: UiState, vm: MainViewModel) {
                 }
                 val zooms = listOf(1 to "1x", 2 to "2x", 3 to "3x")
                 Box(modifier = Modifier.weight(1f)) {
-                    SegmentedChoiceRow(options = zooms.map { it.second to (ui.chartZoom == it.first) }) { i ->
-                        vm.setChartZoom(zooms[i].first)
-                    }
+                    ExpressiveConnectedGroup(
+                        options = zooms.map { ConnectedOption(it.second, ui.chartZoom == it.first) },
+                        compact = true
+                    ) { i -> vm.setChartZoom(zooms[i].first) }
                 }
             }
 
-            // Chart hint
             val hint = when {
                 ui.chartTab == "live" && ui.chartZoom == 1 ->
-                    if (en) "Drag across chart to inspect values (use 2x/3x Zoom to pan)"
-                    else "Seret jari di grafik untuk membaca angka (Zoom 2x/3x untuk geser lebar)"
+                    if (en) "Drag across chart to inspect values (2x/3x to pan)"
+                    else "Seret jari di grafik untuk baca angka (Zoom 2x/3x untuk geser)"
                 ui.chartTab == "live" ->
-                    if (en) "Swipe horizontally to pan zoomed chart, tap any point to inspect"
-                    else "Geser kanan-kiri untuk jelajah grafik atau ketuk titik untuk baca angka"
+                    if (en) "Swipe horizontally to pan, tap any point to inspect"
+                    else "Geser kanan-kiri untuk jelajah, ketuk titik untuk baca angka"
                 ui.chartTab == "hourly" ->
                     if (en) "Today's hourly electricity usage (drag or tap any bar)"
                     else "Konsumsi listrik per jam hari ini (seret atau ketuk batang)"
                 else ->
-                    if (en) "Daily kWh summary for the last 30 days (drag or tap any bar)"
-                    else "Ringkasan kWh harian 30 hari terakhir (seret atau ketuk batang)"
+                    if (en) "Daily kWh for last 30 days (drag or tap any bar)"
+                    else "Ringkasan kWh 30 hari terakhir (seret atau ketuk batang)"
             }
             Text(hint, color = c.inkMuted, fontSize = 12.sp)
 
-            // Render active chart
             if (hist == null) {
                 Text(
                     text = if (en) "Loading telemetry history..." else "Memuat riwayat telemetri...",
@@ -145,30 +144,15 @@ fun ChartsTab(ui: UiState, vm: MainViewModel) {
                 )
             } else {
                 when (ui.chartTab) {
-                    "live" -> LiveChartBody(
-                        ui = ui,
-                        selectedIdx = selectedIdx,
-                        onSelect = { selectedIdx = it }
-                    )
-                    "hourly" -> HourlyChartBody(
-                        ui = ui,
-                        tariff = tariff,
-                        selectedIdx = selectedIdx,
-                        onSelect = { selectedIdx = it }
-                    )
-                    else -> DailyChartBody(
-                        ui = ui,
-                        tariff = tariff,
-                        selectedIdx = selectedIdx,
-                        onSelect = { selectedIdx = it }
-                    )
+                    "live" -> LiveChartBody(ui, selectedIdx) { selectedIdx = it }
+                    "hourly" -> HourlyChartBody(ui, tariff, selectedIdx) { selectedIdx = it }
+                    else -> DailyChartBody(ui, tariff, selectedIdx) { selectedIdx = it }
                 }
             }
         }
 
-        // Data table card below chart
         if (hist != null) {
-            PanelCard {
+            ExpressiveCard(cornerRadius = ExpressiveShape.Large, contentPadding = 16.dp) {
                 when (ui.chartTab) {
                     "live" -> LiveDataTable(ui)
                     "hourly" -> HourlyDataTable(ui, tariff)
@@ -188,14 +172,9 @@ private fun LegendRow(items: List<Pair<String, Color>>) {
         verticalAlignment = Alignment.CenterVertically
     ) {
         items.forEach { (label, color) ->
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                Box(
-                    modifier = Modifier
-                        .size(10.dp)
-                        .clip(RoundedCornerShape(2.dp))
-                        .background(color)
-                )
-                Text(label, color = c.inkMuted, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                Box(modifier = Modifier.size(9.dp).clip(CircleShape).background(color))
+                Text(label, color = c.inkMuted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
             }
         }
     }
@@ -214,9 +193,9 @@ private fun LiveChartBody(ui: UiState, selectedIdx: Int?, onSelect: (Int) -> Uni
     LegendRow(
         buildList {
             add((if (en) "Room (°C)" else "Ruang (°C)") to c.accent)
-            add("Target (°C)" to c.thermal)
-            add((if (en) "Comp (Hz)" else "Komp (Hz)") to c.powerOn)
-            if (hasWatt) add((if (en) "Power (W)" else "Daya (W)") to c.ink)
+            add("Target" to c.thermal)
+            add("Hz" to c.powerOn)
+            if (hasWatt) add("Watt" to c.ink)
         }
     )
 
@@ -244,7 +223,13 @@ private fun LiveChartBody(ui: UiState, selectedIdx: Int?, onSelect: (Int) -> Uni
     val spanT = max(2.0, maxT - minT)
     val maxW = max(800.0, pts.mapNotNull { it.estimatedWatt }.maxOrNull() ?: 800.0)
 
-    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+    BoxWithConstraints(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(18.dp))
+            .background(c.surfaceLow)
+            .padding(vertical = 6.dp)
+    ) {
         val canvasWidth = maxWidth * ui.chartZoom
         val padL = with(density) { 36.dp.toPx() }
         val padR = with(density) { 38.dp.toPx() }
@@ -280,7 +265,7 @@ private fun LiveChartBody(ui: UiState, selectedIdx: Int?, onSelect: (Int) -> Uni
             Canvas(
                 modifier = Modifier
                     .width(canvasWidth)
-                    .height(230.dp)
+                    .height(235.dp)
                     .then(scrubMod)
             ) {
                 val plotW = (size.width - padL - padR).coerceAtLeast(1f)
@@ -301,12 +286,28 @@ private fun LiveChartBody(ui: UiState, selectedIdx: Int?, onSelect: (Int) -> Uni
 
                 for (k in 0..4) {
                     val y = padT + (k / 4f) * plotH
-                    drawLine(c.border, Offset(padL, y), Offset(size.width - padR, y), strokeWidth = 1.5f)
+                    drawLine(c.border, Offset(padL, y), Offset(size.width - padR, y), strokeWidth = 1.2f)
                     val tLbl = "%.0f°".format(maxT - (k / 4.0) * spanT)
                     val hLbl = "%dHz".format((90 - (k / 4f) * 90).roundToInt())
                     drawContext.canvas.nativeCanvas.drawText(tLbl, padL - 6f, y + 8f, textPaintL)
                     drawContext.canvas.nativeCanvas.drawText(hLbl, size.width - padR + 6f, y + 8f, textPaintR)
                 }
+
+                // Soft vertical gradient fill under T1 curve
+                val areaPath = Path().apply {
+                    moveTo(xFor(0), padT + plotH)
+                    pts.forEachIndexed { i, p -> lineTo(xFor(i), yTemp(p.indoorTemp)) }
+                    lineTo(xFor(pts.lastIndex), padT + plotH)
+                    close()
+                }
+                drawPath(
+                    path = areaPath,
+                    brush = Brush.verticalGradient(
+                        colors = listOf(c.accent.copy(alpha = 0.24f), Color.Transparent),
+                        startY = padT,
+                        endY = padT + plotH
+                    )
+                )
 
                 if (hasWatt) {
                     val wPath = Path()
@@ -320,7 +321,7 @@ private fun LiveChartBody(ui: UiState, selectedIdx: Int?, onSelect: (Int) -> Uni
                     }
                     drawPath(
                         wPath,
-                        color = c.ink.copy(alpha = 0.65f),
+                        color = c.ink.copy(alpha = 0.55f),
                         style = Stroke(width = 3f, pathEffect = PathEffect.dashPathEffect(floatArrayOf(5f, 7f)))
                     )
                 }
@@ -340,24 +341,16 @@ private fun LiveChartBody(ui: UiState, selectedIdx: Int?, onSelect: (Int) -> Uni
                         t1Path.lineTo(x, yTemp(p.indoorTemp))
                     }
                 }
-                drawPath(hzPath, color = c.powerOn, style = Stroke(width = 3.5f, pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 6f))))
-                drawPath(tgtPath, color = c.thermal, style = Stroke(width = 4f))
-                drawPath(t1Path, color = c.accent, style = Stroke(width = 5f))
+                drawPath(hzPath, color = c.powerOn, style = Stroke(width = 3.5f, cap = StrokeCap.Round, pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 6f))))
+                drawPath(tgtPath, color = c.thermal, style = Stroke(width = 4.2f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+                drawPath(t1Path, color = c.accent, style = Stroke(width = 5.5f, cap = StrokeCap.Round, join = StrokeJoin.Round))
 
-                // Crosshair + selected dot
                 val sx = xFor(idx)
                 val sy = yTemp(pts[idx].indoorTemp)
-                drawLine(
-                    c.inkMuted,
-                    Offset(sx, padT),
-                    Offset(sx, padT + plotH),
-                    strokeWidth = 2f,
-                    pathEffect = PathEffect.dashPathEffect(floatArrayOf(6f, 6f))
-                )
-                drawCircle(c.ink, radius = 10f, center = Offset(sx, sy))
-                drawCircle(c.accent, radius = 7f, center = Offset(sx, sy))
+                drawLine(c.accent.copy(alpha = 0.5f), Offset(sx, padT), Offset(sx, padT + plotH), strokeWidth = 2.5f)
+                drawCircle(c.surfaceLowest, radius = 12f, center = Offset(sx, sy))
+                drawCircle(c.accent, radius = 8f, center = Offset(sx, sy))
 
-                // Time X labels
                 val labelCount = max(3, 2 * ui.chartZoom + 1)
                 val tf = DateTimeFormatter.ofPattern("HH:mm")
                 for (t in 0 until labelCount) {
@@ -369,18 +362,17 @@ private fun LiveChartBody(ui: UiState, selectedIdx: Int?, onSelect: (Int) -> Uni
         }
     }
 
-    // Readout box
     val sel = pts[idx]
     val selTime = Instant.ofEpochSecond(sel.ts).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("HH:mm:ss"))
     val wPart = sel.estimatedWatt?.let {
-        if (en) ", Power ${it.roundToInt()} W" else ", Daya ${it.roundToInt()} W"
+        if (en) " • ${it.roundToInt()} W" else " • ${it.roundToInt()} W"
     } ?: ""
     val readout = if (en) {
-        "Time $selTime: Room ${L10n.fmtNum(lang, sel.indoorTemp, 1)} °C, Target ${L10n.fmtNum(lang, sel.targetTemp, 1)} °C, Comp ${sel.compressorFreq} Hz$wPart"
+        "$selTime  |  Room ${L10n.fmtNum(lang, sel.indoorTemp, 1)}°  •  Set ${L10n.fmtNum(lang, sel.targetTemp, 1)}°  •  ${sel.compressorFreq} Hz$wPart"
     } else {
-        "Jam $selTime: Ruang ${L10n.fmtNum(lang, sel.indoorTemp, 1)} °C, Target ${L10n.fmtNum(lang, sel.targetTemp, 1)} °C, Kompresor ${sel.compressorFreq} Hz$wPart"
+        "$selTime  |  Ruang ${L10n.fmtNum(lang, sel.indoorTemp, 1)}°  •  Set ${L10n.fmtNum(lang, sel.targetTemp, 1)}°  •  ${sel.compressorFreq} Hz$wPart"
     }
-    ReadoutBox(readout)
+    ReadoutPill(readout)
 }
 
 @Composable
@@ -393,8 +385,7 @@ private fun HourlyChartBody(ui: UiState, tariff: Double, selectedIdx: Int?, onSe
     }
     LegendRow(listOf((if (en) "Hourly Energy (kWh)" else "Energi per Jam (kWh)") to c.accent))
 
-    val maxV = hours.maxOrNull() ?: 0.0
-    if (maxV <= 0.0) {
+    if ((hours.maxOrNull() ?: 0.0) <= 0.0) {
         Text(
             text = if (en) "No kWh usage recorded today yet." else "Belum ada penambahan kWh tercatat hari ini.",
             color = c.inkMuted,
@@ -415,14 +406,14 @@ private fun HourlyChartBody(ui: UiState, tariff: Double, selectedIdx: Int?, onSe
 
     val txt = if (selectedIdx != null && selectedIdx in 0..23) {
         val v = hours[selectedIdx]
-        if (en) "Hour %02d:00: %s kWh (%s)".format(selectedIdx, L10n.fmtNum(lang, v, 2), L10n.fmtIdr(lang, v * tariff))
-        else "Jam %02d:00 WIB: %s kWh (%s)".format(selectedIdx, L10n.fmtNum(lang, v, 2), L10n.fmtIdr(lang, v * tariff))
+        if (en) "Hour %02d:00  |  %s kWh (%s)".format(selectedIdx, L10n.fmtNum(lang, v, 2), L10n.fmtIdr(lang, v * tariff))
+        else "Jam %02d:00 WIB  |  %s kWh (%s)".format(selectedIdx, L10n.fmtNum(lang, v, 2), L10n.fmtIdr(lang, v * tariff))
     } else {
         val tot = hours.sum()
         if (en) "Today total: ${L10n.fmtNum(lang, tot, 2)} kWh (${L10n.fmtIdr(lang, tot * tariff)})"
         else "Total hari ini: ${L10n.fmtNum(lang, tot, 2)} kWh (${L10n.fmtIdr(lang, tot * tariff)})"
     }
-    ReadoutBox(txt)
+    ReadoutPill(txt)
 }
 
 @Composable
@@ -454,14 +445,14 @@ private fun DailyChartBody(ui: UiState, tariff: Double, selectedIdx: Int?, onSel
 
     val txt = if (selectedIdx != null && selectedIdx in daily.indices) {
         val d = daily[selectedIdx]
-        if (en) "Date ${d.date}: ${L10n.fmtNum(lang, d.usedKwh, 2)} kWh (${L10n.fmtIdr(lang, d.usedKwh * tariff)})"
-        else "Tanggal ${d.date}: ${L10n.fmtNum(lang, d.usedKwh, 2)} kWh (${L10n.fmtIdr(lang, d.usedKwh * tariff)})"
+        if (en) "${d.date}  |  ${L10n.fmtNum(lang, d.usedKwh, 2)} kWh (${L10n.fmtIdr(lang, d.usedKwh * tariff)})"
+        else "${d.date}  |  ${L10n.fmtNum(lang, d.usedKwh, 2)} kWh (${L10n.fmtIdr(lang, d.usedKwh * tariff)})"
     } else {
         val tot = daily.sumOf { it.usedKwh }
-        if (en) "${daily.size} days recorded, total ${L10n.fmtNum(lang, tot, 2)} kWh (${L10n.fmtIdr(lang, tot * tariff)})"
-        else "${daily.size} hari tercatat, total ${L10n.fmtNum(lang, tot, 2)} kWh (${L10n.fmtIdr(lang, tot * tariff)})"
+        if (en) "${daily.size} days  |  ${L10n.fmtNum(lang, tot, 2)} kWh (${L10n.fmtIdr(lang, tot * tariff)})"
+        else "${daily.size} hari  |  ${L10n.fmtNum(lang, tot, 2)} kWh (${L10n.fmtIdr(lang, tot * tariff)})"
     }
-    ReadoutBox(txt)
+    ReadoutPill(txt)
 }
 
 @Composable
@@ -479,7 +470,13 @@ private fun BarChartCanvas(
     val slots = max(values.size, 7)
     val cap = max(0.1, ceil((values.maxOrNull() ?: 0.1) * 10.0) / 10.0)
 
-    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+    BoxWithConstraints(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(18.dp))
+            .background(c.surfaceLow)
+            .padding(vertical = 6.dp)
+    ) {
         val canvasW = maxWidth * zoom
         val padL = with(density) { 38.dp.toPx() }
         val padR = with(density) { 14.dp.toPx() }
@@ -516,7 +513,7 @@ private fun BarChartCanvas(
             Canvas(
                 modifier = Modifier
                     .width(canvasW)
-                    .height(220.dp)
+                    .height(225.dp)
                     .then(gestureMod)
             ) {
                 val plotW = (size.width - padL - padR).coerceAtLeast(1f)
@@ -531,35 +528,31 @@ private fun BarChartCanvas(
 
                 for (k in 0..4) {
                     val y = padT + (k / 4f) * plotH
-                    drawLine(c.border, Offset(padL, y), Offset(size.width - padR, y), strokeWidth = 1.5f)
+                    drawLine(c.border, Offset(padL, y), Offset(size.width - padR, y), strokeWidth = 1.2f)
                     val vLbl = "%.2f".format(cap - (k / 4.0) * cap)
                     drawContext.canvas.nativeCanvas.drawText(vLbl, padL - 6f, y + 8f, textPaintL)
                 }
 
                 val slotW = plotW / slots
-                val barW = (slotW - 8f).coerceIn(8f, 44f)
+                val barW = (slotW - 8f).coerceIn(10f, 44f)
+                val radius = barW / 2.2f
                 values.forEachIndexed { i, v ->
-                    val bh = ((v / cap).toFloat() * plotH).coerceAtLeast(4f)
+                    val bh = ((v / cap).toFloat() * plotH).coerceAtLeast(6f)
                     val bx = padL + i * slotW + (slotW - barW) / 2f
                     val by = padT + plotH - bh
                     val col = when {
                         selectedIdx == i -> c.thermal
                         v > 0 -> c.accent
-                        else -> c.border
+                        else -> c.surfaceHighest
                     }
                     drawRoundRect(
                         color = col,
                         topLeft = Offset(bx, by),
                         size = Size(barW, bh),
-                        cornerRadius = CornerRadius(4f, 4f)
+                        cornerRadius = CornerRadius(radius, radius)
                     )
                     if (i % labelStep == 0 || i == values.lastIndex) {
-                        drawContext.canvas.nativeCanvas.drawText(
-                            labels[i],
-                            bx + barW / 2f,
-                            size.height - 6f,
-                            textPaintC
-                        )
+                        drawContext.canvas.nativeCanvas.drawText(labels[i], bx + barW / 2f, size.height - 6f, textPaintC)
                     }
                 }
             }
@@ -568,17 +561,16 @@ private fun BarChartCanvas(
 }
 
 @Composable
-private fun ReadoutBox(text: String) {
+private fun ReadoutPill(text: String) {
     val c = LocalAppColors.current
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(8.dp))
-            .background(c.surfaceAlt)
-            .border(1.dp, c.border, RoundedCornerShape(8.dp))
-            .padding(horizontal = 10.dp, vertical = 8.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .background(c.accentTint.copy(alpha = if (c.isDark) 0.4f else 0.55f))
+            .padding(horizontal = 14.dp, vertical = 10.dp)
     ) {
-        Text(text, color = c.ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+        Text(text, color = c.accentTintInk, fontSize = 12.sp, fontWeight = FontWeight.Bold)
     }
 }
 
@@ -599,34 +591,13 @@ private fun LiveDataTable(ui: UiState) {
         }
     }
 
-    Text(
-        text = if (en) "Telemetry Log (Latest ${rows.size})" else "Tabel Riwayat Telemetri (${rows.size} Terbaru)",
-        color = c.ink,
-        fontSize = 15.sp,
-        fontWeight = FontWeight.Bold
-    )
-    TableHeader(
-        listOf(
-            if (en) "Time" else "Waktu",
-            "T1",
-            "Set",
-            "Hz",
-            "W"
-        )
-    )
+    SectionLabel(if (en) "Telemetry Log (${rows.size} latest)" else "Tabel Telemetri (${rows.size} terbaru)")
+    TableHeader(listOf(if (en) "Time" else "Waktu", "T1", "Set", "Hz", "W"))
     val tf = DateTimeFormatter.ofPattern("HH:mm:ss")
     rows.forEach { p ->
         val tm = Instant.ofEpochSecond(p.ts).atZone(ZoneId.systemDefault()).format(tf)
         val w = p.estimatedWatt?.let { "${it.roundToInt()}" } ?: "--"
-        TableRow(
-            listOf(
-                tm,
-                L10n.fmtNum(lang, p.indoorTemp, 1) + "°",
-                L10n.fmtNum(lang, p.targetTemp, 1) + "°",
-                "${p.compressorFreq}",
-                w
-            )
-        )
+        TableRow(listOf(tm, L10n.fmtNum(lang, p.indoorTemp, 1) + "°", L10n.fmtNum(lang, p.targetTemp, 1) + "°", "${p.compressorFreq}", w))
     }
 }
 
@@ -638,25 +609,14 @@ private fun HourlyDataTable(ui: UiState, tariff: Double) {
     val hours = ui.history?.todayHours ?: emptyList()
     val active = (hours.lastIndex downTo 0).mapNotNull { h -> if (hours[h] > 0) h to hours[h] else null }
 
-    Text(
-        text = if (en) "Today's Hourly Usage (${active.size} active hrs)" else "Tabel Konsumsi Per Jam Hari Ini (${active.size} jam aktif)",
-        color = c.ink,
-        fontSize = 15.sp,
-        fontWeight = FontWeight.Bold
-    )
+    SectionLabel(if (en) "Today's Hourly Table (${active.size} hrs)" else "Tabel Per Jam Hari Ini (${active.size} jam)")
     if (active.isEmpty()) {
         Text(if (en) "No usage recorded today yet." else "Belum ada pemakaian hari ini.", color = c.inkMuted, fontSize = 12.sp)
         return
     }
     TableHeader(listOf(if (en) "Hour" else "Jam", "kWh", if (en) "Est. Cost" else "Biaya"))
     active.forEach { (h, v) ->
-        TableRow(
-            listOf(
-                "%02d:00 - %02d:59".format(h, h),
-                L10n.fmtNum(lang, v, 2),
-                L10n.fmtIdr(lang, v * tariff)
-            )
-        )
+        TableRow(listOf("%02d:00 - %02d:59".format(h, h), L10n.fmtNum(lang, v, 2), L10n.fmtIdr(lang, v * tariff)))
     }
 }
 
@@ -667,25 +627,14 @@ private fun DailyDataTable(ui: UiState, tariff: Double) {
     val en = L10n.isEn(lang)
     val daily = (ui.history?.daily ?: emptyList()).takeLast(30).reversed()
 
-    Text(
-        text = if (en) "Daily Summary (Last 30 Days)" else "Ringkasan Harian (30 Hari Terakhir)",
-        color = c.ink,
-        fontSize = 15.sp,
-        fontWeight = FontWeight.Bold
-    )
+    SectionLabel(if (en) "Daily Summary (Last 30 Days)" else "Ringkasan Harian (30 Hari)")
     if (daily.isEmpty()) {
         Text(if (en) "No daily records stored yet." else "Belum ada data harian tersimpan.", color = c.inkMuted, fontSize = 12.sp)
         return
     }
     TableHeader(listOf(if (en) "Date" else "Tanggal", "kWh", if (en) "Est. Cost" else "Biaya"))
     daily.forEach { d ->
-        TableRow(
-            listOf(
-                d.date,
-                L10n.fmtNum(lang, d.usedKwh, 2),
-                L10n.fmtIdr(lang, d.usedKwh * tariff)
-            )
-        )
+        TableRow(listOf(d.date, L10n.fmtNum(lang, d.usedKwh, 2), L10n.fmtIdr(lang, d.usedKwh * tariff)))
     }
 }
 
@@ -699,7 +648,7 @@ private fun TableHeader(cols: List<String>) {
                 modifier = Modifier.weight(if (i == 0) 1.3f else 1f),
                 color = c.inkMuted,
                 fontSize = 11.sp,
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.ExtraBold,
                 textAlign = if (i == 0) TextAlign.Start else TextAlign.End
             )
         }
@@ -710,17 +659,17 @@ private fun TableHeader(cols: List<String>) {
 @Composable
 private fun TableRow(cols: List<String>) {
     val c = LocalAppColors.current
-    Row(modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+    Row(modifier = Modifier.fillMaxWidth().padding(vertical = 7.dp)) {
         cols.forEachIndexed { i, t ->
             Text(
                 text = t,
                 modifier = Modifier.weight(if (i == 0) 1.3f else 1f),
                 color = c.ink,
                 fontSize = 12.sp,
-                fontWeight = if (i == 0) FontWeight.SemiBold else FontWeight.Normal,
+                fontWeight = if (i == 0) FontWeight.Bold else FontWeight.Medium,
                 textAlign = if (i == 0) TextAlign.Start else TextAlign.End
             )
         }
     }
-    HorizontalDivider(color = c.border.copy(alpha = 0.5f))
+    HorizontalDivider(color = c.border.copy(alpha = 0.4f))
 }

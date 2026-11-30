@@ -1,16 +1,19 @@
 package com.binolus.mideaacmonitor.ui
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -20,13 +23,29 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AcUnit
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Air
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.Bedtime
+import androidx.compose.material.icons.rounded.Bolt
+import androidx.compose.material.icons.rounded.Eco
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.PowerSettingsNew
+import androidx.compose.material.icons.rounded.Remove
+import androidx.compose.material.icons.rounded.SwapVert
+import androidx.compose.material.icons.rounded.Thermostat
+import androidx.compose.material.icons.rounded.Timer
+import androidx.compose.material.icons.rounded.WaterDrop
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -37,12 +56,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.binolus.mideaacmonitor.MainViewModel
@@ -58,25 +76,15 @@ import kotlin.math.roundToInt
 @Composable
 fun RemoteTab(ui: UiState, vm: MainViewModel) {
     val c = LocalAppColors.current
+    val haptic = LocalHapticFeedback.current
     val lang = ui.prefs.lang
     val en = L10n.isEn(lang)
     val status = ui.status ?: return
     val st = status.state
-    val focusMgr = LocalFocusManager.current
 
-    var typedTemp by remember { mutableStateOf("") }
-    var tempDirty by remember { mutableStateOf(false) }
+    var showTempDialog by remember { mutableStateOf(false) }
+    var draftTemp by remember { mutableStateOf("") }
 
-    LaunchedEffect(st.targetTemp) {
-        if (!tempDirty) {
-            typedTemp = if (st.targetTemp >= 16.0) {
-                val r = (st.targetTemp * 10).roundToInt() / 10.0
-                if (r % 1.0 == 0.0) r.toInt().toString() else r.toString()
-            } else ""
-        }
-    }
-
-    // 1-second tick for timer countdown
     var nowEpoch by remember { mutableLongStateOf(System.currentTimeMillis() / 1000L) }
     LaunchedEffect(status.timerOffAt) {
         while (status.timerOffAt > 0) {
@@ -89,208 +97,237 @@ fun RemoteTab(ui: UiState, vm: MainViewModel) {
         modifier = Modifier
             .fillMaxWidth()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 104.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        // Card 1: Thermostat & Controls
-        PanelCard {
+        // 1. HERO THERMOSTAT CARD (Expressive 28dp rounded tonal surface)
+        val heroBg by animateColorAsState(
+            targetValue = if (st.power) c.accentTint.copy(alpha = if (c.isDark) 0.36f else 0.52f) else c.surface,
+            label = "heroBg"
+        )
+        ExpressiveCard(containerColor = heroBg, cornerRadius = ExpressiveShape.ExtraLarge, contentPadding = 20.dp) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = if (en) "Temperature Control" else "Kontrol Suhu",
-                        color = c.ink,
-                        fontSize = 17.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Spacer(Modifier.height(4.dp))
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        Text(
-                            text = (if (en) "Room (T1): " else "Ruang (T1): ") +
-                                L10n.fmtNum(lang, st.indoorTemp, 1) + " °C",
-                            color = c.inkMuted,
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.SemiBold
+                        StatusPill(
+                            text = if (st.power) "${st.modeName} • ${st.compressorFreq} Hz" else (if (en) "Standby" else "Mati"),
+                            bg = if (st.power) c.accent else c.surfaceHighest,
+                            fg = if (st.power) c.accentInk else c.inkMuted,
+                            icon = if (st.power) Icons.Rounded.AcUnit else Icons.Rounded.PowerSettingsNew
                         )
                         StatusPill(
                             text = if (st.followMe) "Follow Me" else (if (en) "AC Sensor" else "Sensor AC"),
-                            bg = if (st.followMe) c.accentTint else c.surfaceAlt,
-                            fg = if (st.followMe) c.accentTintInk else c.inkMuted
+                            bg = if (st.followMe) c.powerOnBg else c.surfaceHigh,
+                            fg = if (st.followMe) c.powerOn else c.inkMuted
                         )
                     }
                 }
 
-                val pwrBg = if (st.power) c.powerOn else c.surfaceAlt
-                val pwrFg = if (st.power) c.powerOnInk else c.ink
-                Button(
-                    onClick = {
-                        val next = !st.power
-                        vm.sendControl(
-                            ControlRequest(power = next),
-                            if (next) "AC turned on" else "AC turned off",
-                            if (next) "AC dinyalakan" else "AC dimatikan"
-                        )
-                    },
-                    enabled = !ui.isBusy,
-                    shape = RoundedCornerShape(12.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = pwrBg, contentColor = pwrFg)
+                // Morphing Expressive Power Capsule
+                val pwrRadius by animateDpAsState(
+                    targetValue = if (st.power) 28.dp else 16.dp,
+                    animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy),
+                    label = "pwrRad"
+                )
+                val pwrBg by animateColorAsState(
+                    targetValue = if (st.power) c.powerOn else c.surfaceHighest,
+                    label = "pwrBg"
+                )
+                val pwrFg by animateColorAsState(
+                    targetValue = if (st.power) c.powerOnInk else c.ink,
+                    label = "pwrFg"
+                )
+
+                Row(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(pwrRadius))
+                        .background(pwrBg)
+                        .clickable(enabled = !ui.isBusy) {
+                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            val next = !st.power
+                            vm.sendControl(
+                                ControlRequest(power = next),
+                                if (next) "AC turned on" else "AC turned off",
+                                if (next) "AC dinyalakan" else "AC dimatikan"
+                            )
+                        }
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    Icon(Icons.Rounded.PowerSettingsNew, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(6.dp))
+                    Icon(Icons.Rounded.PowerSettingsNew, contentDescription = null, tint = pwrFg, modifier = Modifier.size(18.dp))
                     Text(
                         text = if (st.power) (if (en) "On" else "Nyala") else (if (en) "Off" else "Mati"),
-                        fontWeight = FontWeight.Bold
+                        color = pwrFg,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.ExtraBold
                     )
                 }
             }
 
-            // Target temp stepper + typable input
-            fun commitTypedTemp() {
-                val v = typedTemp.replace(",", ".").trim().toDoubleOrNull()
-                if (v != null && v in 16.0..30.0) {
-                    val rounded = (v * 2.0).roundToInt() / 2.0
-                    tempDirty = false
-                    focusMgr.clearFocus()
-                    vm.sendControl(
-                        ControlRequest(targetTemp = rounded),
-                        "Target temp set to ${L10n.fmtNum("en", rounded, 1)} °C",
-                        "Target suhu ${L10n.fmtNum("id", rounded, 1)} °C"
-                    )
-                } else {
-                    tempDirty = false
-                    typedTemp = st.targetTemp.toString()
-                    focusMgr.clearFocus()
-                }
-            }
-
+            // Center Expressive Target Dial + Tactile -0.5 / +0.5 Pill Buttons
             Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 8.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 Box(
                     modifier = Modifier
-                        .size(width = 64.dp, height = 54.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(c.surfaceAlt)
-                        .border(1.dp, c.border, RoundedCornerShape(12.dp))
+                        .size(width = 64.dp, height = 64.dp)
+                        .clip(RoundedCornerShape(22.dp))
+                        .background(c.surfaceLowest)
                         .clickable(enabled = !ui.isBusy) {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                             val next = (st.targetTemp - 0.5).coerceAtLeast(16.0)
                             vm.sendControl(
                                 ControlRequest(targetTemp = next),
-                                "Target temp set to ${L10n.fmtNum("en", next, 1)} °C",
+                                "Target temp ${L10n.fmtNum("en", next, 1)} °C",
                                 "Target suhu ${L10n.fmtNum("id", next, 1)} °C"
                             )
                         },
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(if (en) "-0.5" else "-0,5", color = c.ink, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                    Icon(Icons.Rounded.Remove, contentDescription = "-0.5", tint = c.ink, modifier = Modifier.size(28.dp))
                 }
 
                 Column(
-                    modifier = Modifier.weight(1f),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Text(
-                        text = if (en) "Target Temp (16-30 °C)" else "Target Suhu (16-30 °C)",
-                        color = c.inkMuted,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                    OutlinedTextField(
-                        value = typedTemp,
-                        onValueChange = {
-                            typedTemp = it.take(5)
-                            tempDirty = true
-                        },
-                        singleLine = true,
-                        enabled = !ui.isBusy,
-                        textStyle = TextStyle(
-                            color = c.ink,
-                            fontSize = 24.sp,
-                            fontWeight = FontWeight.Bold,
-                            textAlign = TextAlign.Center
-                        ),
-                        suffix = { Text("°C", color = c.inkMuted, fontWeight = FontWeight.Bold) },
-                        keyboardOptions = KeyboardOptions(
-                            keyboardType = KeyboardType.Decimal,
-                            imeAction = ImeAction.Done
-                        ),
-                        keyboardActions = KeyboardActions(onDone = { commitTypedTemp() }),
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    if (tempDirty) {
-                        Spacer(Modifier.height(4.dp))
-                        Button(
-                            onClick = { commitTypedTemp() },
-                            shape = RoundedCornerShape(8.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = c.accent, contentColor = c.accentInk)
-                        ) {
-                            Text(if (en) "Apply Temp" else "Terapkan Suhu", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(22.dp))
+                        .clickable(enabled = !ui.isBusy) {
+                            val r = (st.targetTemp * 10).roundToInt() / 10.0
+                            draftTemp = if (r % 1.0 == 0.0) r.toInt().toString() else r.toString()
+                            showTempDialog = true
                         }
+                        .padding(horizontal = 16.dp, vertical = 4.dp)
+                ) {
+                    Row(verticalAlignment = Alignment.Top) {
+                        Text(
+                            text = L10n.fmtNum(lang, st.targetTemp, 1),
+                            color = c.ink,
+                            fontSize = 54.sp,
+                            fontWeight = FontWeight.Black,
+                            letterSpacing = (-2).sp
+                        )
+                        Text(
+                            text = "°C",
+                            color = c.inkMuted,
+                            fontSize = 20.sp,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.padding(top = 10.dp, start = 2.dp)
+                        )
+                    }
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Icon(Icons.Rounded.Edit, contentDescription = null, tint = c.accent, modifier = Modifier.size(12.dp))
+                        Text(
+                            text = if (en) "Tap to type 16-30°" else "Ketuk untuk ketik 16-30°",
+                            color = c.accent,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold
+                        )
                     }
                 }
 
                 Box(
                     modifier = Modifier
-                        .size(width = 64.dp, height = 54.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(c.surfaceAlt)
-                        .border(1.dp, c.border, RoundedCornerShape(12.dp))
+                        .size(width = 64.dp, height = 64.dp)
+                        .clip(RoundedCornerShape(22.dp))
+                        .background(c.surfaceLowest)
                         .clickable(enabled = !ui.isBusy) {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                             val next = (st.targetTemp + 0.5).coerceAtMost(30.0)
                             vm.sendControl(
                                 ControlRequest(targetTemp = next),
-                                "Target temp set to ${L10n.fmtNum("en", next, 1)} °C",
+                                "Target temp ${L10n.fmtNum("en", next, 1)} °C",
                                 "Target suhu ${L10n.fmtNum("id", next, 1)} °C"
                             )
                         },
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(if (en) "+0.5" else "+0,5", color = c.ink, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                    Icon(Icons.Rounded.Add, contentDescription = "+0.5", tint = c.ink, modifier = Modifier.size(28.dp))
                 }
             }
 
-            // Mode
-            Text(if (en) "Operating Mode" else "Mode Operasi", color = c.inkMuted, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-            val modes = listOf("Cool" to 2, "Dry" to 3, "Fan" to 5, "Auto" to 1)
-            SegmentedChoiceRow(
-                options = modes.map { it.first to (st.mode == it.second) },
+            // Room Temperature & Delta Banner
+            val delta = st.indoorTemp - st.targetTemp
+            val deltaSign = if (delta > 0) "+" else ""
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(c.surfaceLowest.copy(alpha = 0.85f))
+                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Icon(Icons.Rounded.Thermostat, contentDescription = null, tint = c.accent, modifier = Modifier.size(18.dp))
+                    Text(
+                        text = (if (en) "Room T1 " else "Ruang T1 ") + L10n.fmtNum(lang, st.indoorTemp, 1) + " °C",
+                        color = c.ink,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+                Text(
+                    text = "$deltaSign${L10n.fmtNum(lang, delta, 1)} °C",
+                    color = if (delta > 1.0) c.thermal else c.accent,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.ExtraBold
+                )
+            }
+        }
+
+        // 2. EXPRESSIVE CONTROLS DECK
+        ExpressiveCard(cornerRadius = ExpressiveShape.Large, contentPadding = 16.dp) {
+            SectionLabel(if (en) "Operating Mode" else "Mode Operasi")
+            val modes = listOf(
+                Triple("Cool", 2, Icons.Rounded.AcUnit),
+                Triple("Dry", 3, Icons.Rounded.WaterDrop),
+                Triple("Fan", 5, Icons.Rounded.Air),
+                Triple("Auto", 1, Icons.Rounded.AutoAwesome)
+            )
+            ExpressiveConnectedGroup(
+                options = modes.map { ConnectedOption(it.first, st.mode == it.second, it.third) },
                 enabled = !ui.isBusy
             ) { idx ->
-                val (lbl, v) = modes[idx]
+                val (lbl, v, _) = modes[idx]
                 vm.sendControl(ControlRequest(mode = v), "$lbl selected", "$lbl dipilih")
             }
 
-            // Fan Speed
-            Text(if (en) "Fan Speed" else "Kecepatan Kipas", color = c.inkMuted, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            SectionLabel(if (en) "Fan Speed" else "Kecepatan Kipas")
             val fans = listOf(
                 Triple("Auto", 102, st.fanSpeed == 102),
                 Triple("Low", 40, st.fanSpeed in 1..40),
                 Triple("Med", 60, st.fanSpeed in 41..60),
                 Triple("High", 80, st.fanSpeed in 61..100)
             )
-            SegmentedChoiceRow(
-                options = fans.map { it.first to it.third },
+            ExpressiveConnectedGroup(
+                options = fans.map { ConnectedOption(it.first, it.third) },
                 enabled = !ui.isBusy
             ) { idx ->
                 val (lbl, v, _) = fans[idx]
                 vm.sendControl(ControlRequest(fanSpeed = v), "Fan $lbl", "Kipas $lbl")
             }
 
-            // Swing (2 buttons: Off / Vertical)
-            Text(if (en) "Swing" else "Arah Swing", color = c.inkMuted, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            SectionLabel(if (en) "Swing" else "Arah Swing")
             val swingVert = (st.swingMode and 12) != 0
-            SegmentedChoiceRow(
+            ExpressiveConnectedGroup(
                 options = listOf(
-                    (if (en) "Off" else "Mati") to !swingVert,
-                    (if (en) "Vertical" else "Vertikal") to swingVert
+                    ConnectedOption(if (en) "Off" else "Mati", !swingVert),
+                    ConnectedOption(if (en) "Vertical" else "Vertikal", swingVert, Icons.Rounded.SwapVert)
                 ),
                 enabled = !ui.isBusy
             ) { idx ->
@@ -302,29 +339,30 @@ fun RemoteTab(ui: UiState, vm: MainViewModel) {
                 )
             }
 
-            // Extra features
-            Text(if (en) "Extra Features" else "Fitur Tambahan", color = c.inkMuted, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            SectionLabel(if (en) "Quick Features" else "Fitur Tambahan")
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FeatureToggleTile("ECO", active = st.eco, enabled = !ui.isBusy, modifier = Modifier.weight(1f)) {
+                ExpressiveToggleChip("ECO", icon = Icons.Rounded.Eco, active = st.eco, enabled = !ui.isBusy, modifier = Modifier.weight(1f)) {
                     val n = !st.eco
                     vm.sendControl(ControlRequest(eco = n), if (n) "ECO on" else "ECO off", if (n) "Mode ECO aktif" else "Mode ECO mati")
                 }
-                FeatureToggleTile("Turbo", active = st.turbo, enabled = !ui.isBusy, modifier = Modifier.weight(1f)) {
+                ExpressiveToggleChip("Turbo", icon = Icons.Rounded.Bolt, active = st.turbo, enabled = !ui.isBusy, modifier = Modifier.weight(1f)) {
                     val n = !st.turbo
                     vm.sendControl(ControlRequest(turbo = n), if (n) "Turbo on" else "Turbo off", if (n) "Mode Turbo aktif" else "Mode Turbo mati")
                 }
-                FeatureToggleTile("Sleep", active = st.sleep, enabled = !ui.isBusy, modifier = Modifier.weight(1f)) {
+            }
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                ExpressiveToggleChip("Sleep", icon = Icons.Rounded.Bedtime, active = st.sleep, enabled = !ui.isBusy, modifier = Modifier.weight(1f)) {
                     val n = !st.sleep
                     vm.sendControl(ControlRequest(sleep = n), if (n) "Sleep on" else "Sleep off", if (n) "Mode Sleep aktif" else "Mode Sleep mati")
                 }
-                FeatureToggleTile(if (en) "LED" else "Layar", active = st.displayOn, enabled = !ui.isBusy, modifier = Modifier.weight(1f)) {
+                ExpressiveToggleChip(if (en) "LED Display" else "Layar LED", icon = Icons.Rounded.LightMode, active = st.displayOn, enabled = !ui.isBusy, modifier = Modifier.weight(1f)) {
                     vm.toggleDisplay()
                 }
             }
         }
 
-        // Card 2: Router Automation & Auto-Off Timer
-        PanelCard {
+        // 3. ROUTER AUTOMATION & TIMER DECK
+        ExpressiveCard(cornerRadius = ExpressiveShape.Large, contentPadding = 16.dp) {
             val au = status.automation
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -333,13 +371,13 @@ fun RemoteTab(ui: UiState, vm: MainViewModel) {
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = if (en) "Router Automation & Timer" else "Otomasi & Timer Router",
+                        text = if (en) "Router Automation" else "Otomasi Router 24/7",
                         color = c.ink,
-                        fontSize = 17.sp,
-                        fontWeight = FontWeight.Bold
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.ExtraBold
                     )
                     Text(
-                        text = if (en) "Runs 24/7 on OpenWrt even when phone is off" else "Berjalan 24/7 di OpenWrt meski HP ditutup",
+                        text = L10n.autoNote(lang, au.note),
                         color = c.inkMuted,
                         fontSize = 12.sp
                     )
@@ -353,20 +391,20 @@ fun RemoteTab(ui: UiState, vm: MainViewModel) {
                 val activeAny = au.antiBego || au.antiOvercool || au.activeAction.isNotBlank()
                 StatusPill(
                     text = badgeText,
-                    bg = if (activeAny) c.accentTint else c.surfaceAlt,
+                    bg = if (activeAny) c.accentTint else c.surfaceHigh,
                     fg = if (activeAny) c.accentTintInk else c.inkMuted
                 )
             }
 
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FeatureToggleTile(
+                ExpressiveToggleChip(
                     title = "Anti-Bego",
                     subtitle = if (en) "Auto-Turbo if stalled" else "Auto-Turbo jika tertahan",
                     active = au.antiBego,
                     modifier = Modifier.weight(1f)
                 ) { vm.toggleAutomation(antiBego = !au.antiBego) }
 
-                FeatureToggleTile(
+                ExpressiveToggleChip(
                     title = "Anti-Overcool",
                     subtitle = if (en) "Shift +1°C when cold" else "Geser +1°C saat dingin",
                     active = au.antiOvercool,
@@ -374,25 +412,17 @@ fun RemoteTab(ui: UiState, vm: MainViewModel) {
                 ) { vm.toggleAutomation(antiOvercool = !au.antiOvercool) }
             }
 
-            Text(
-                text = L10n.autoNote(lang, au.note),
-                color = c.inkMuted,
-                fontSize = 12.sp
-            )
-
-            // Auto-off Timer
+            // Auto-Off Timer
             val remSec = (status.timerOffAt - nowEpoch).coerceAtLeast(0L)
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = if (en) "Auto-Off Timer" else "Timer Mati Otomatis",
-                    color = c.inkMuted,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold
-                )
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Icon(Icons.Rounded.Timer, contentDescription = null, tint = c.accent, modifier = Modifier.size(16.dp))
+                    SectionLabel(if (en) "Auto-Off Timer" else "Timer Mati Otomatis")
+                }
                 val timerText = if (remSec > 0) {
                     val h = remSec / 3600
                     val m = (remSec % 3600) / 60
@@ -400,87 +430,91 @@ fun RemoteTab(ui: UiState, vm: MainViewModel) {
                     val offAt = Instant.ofEpochSecond(status.timerOffAt)
                         .atZone(ZoneId.systemDefault())
                         .format(DateTimeFormatter.ofPattern("HH:mm"))
-                    val prefix = if (en) "Off in" else "Mati dalam"
-                    "$prefix %02d:%02d:%02d ($offAt)".format(h, m, s)
+                    "%02d:%02d:%02d ($offAt)".format(h, m, s)
                 } else {
                     if (en) "Off" else "Nonaktif"
                 }
-                Text(
+                StatusPill(
                     text = timerText,
-                    color = if (remSec > 0) c.accent else c.inkMuted,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold
+                    bg = if (remSec > 0) c.accentTint else c.surfaceHigh,
+                    fg = if (remSec > 0) c.accentTintInk else c.inkMuted
                 )
             }
 
             val presets = listOf(60, 120, 240, 360)
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                presets.forEach { mins ->
+            ExpressiveConnectedGroup(
+                options = presets.map { mins ->
                     val hrs = mins / 60
-                    val lbl = if (en) "${hrs}h" else "$hrs Jam"
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .heightIn(min = 40.dp)
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(c.surfaceAlt)
-                            .border(1.dp, c.border, RoundedCornerShape(10.dp))
-                            .clickable { vm.setTimer(mins) },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(lbl, color = c.ink, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                    }
-                }
-            }
+                    ConnectedOption(if (en) "${hrs}h" else "$hrs Jam", false)
+                },
+                compact = true
+            ) { idx -> vm.setTimer(presets[idx]) }
 
             if (remSec > 0) {
                 OutlinedButton(
                     onClick = { vm.setTimer(0) },
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(10.dp)
+                    shape = ExpressiveShape.Pill,
+                    contentPadding = PaddingValues(vertical = 10.dp)
                 ) {
                     Text(if (en) "Cancel Auto-Off Timer" else "Batalkan Timer Mati", color = c.errInk, fontWeight = FontWeight.Bold)
                 }
             }
+        }
+    }
 
-            // Follow Me info card
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(c.surfaceAlt)
-                    .padding(12.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = if (en) "Room Sensor Source (T1)" else "Status Sensor Suhu Ruang (T1)",
-                        color = c.ink,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                    StatusPill(
-                        text = if (st.followMe) "Follow Me" else (if (en) "AC Sensor" else "Sensor AC"),
-                        bg = if (st.followMe) c.accentTint else c.surface,
-                        fg = if (st.followMe) c.accentTintInk else c.inkMuted
-                    )
-                }
-                Text(
-                    text = if (st.followMe) {
-                        if (en) "Follow Me ACTIVE. T1 is read from the remote/external sensor instead of the ceiling unit."
-                        else "Mode Follow Me AKTIF. Suhu T1 dibaca dari sensor remote/eksternal, bukan dari unit AC di plafon."
-                    } else {
-                        if (en) "Follow Me off. T1 is read from the built-in indoor ceiling sensor."
-                        else "Mode Follow Me mati. Suhu T1 dibaca dari sensor bawaan unit indoor di plafon."
-                    },
-                    color = c.inkMuted,
-                    fontSize = 12.sp
+    // Expressive numeric input dialog when tapping the big target temperature
+    if (showTempDialog) {
+        fun submit() {
+            val v = draftTemp.replace(",", ".").trim().toDoubleOrNull()
+            if (v != null && v in 16.0..30.0) {
+                val rounded = (v * 2.0).roundToInt() / 2.0
+                vm.sendControl(
+                    ControlRequest(targetTemp = rounded),
+                    "Target temp set to ${L10n.fmtNum("en", rounded, 1)} °C",
+                    "Target suhu ${L10n.fmtNum("id", rounded, 1)} °C"
                 )
             }
+            showTempDialog = false
         }
+
+        AlertDialog(
+            onDismissRequest = { showTempDialog = false },
+            shape = RoundedCornerShape(28.dp),
+            containerColor = c.surface,
+            title = {
+                Text(
+                    text = if (en) "Set Target Temperature" else "Ketik Target Suhu",
+                    color = c.ink,
+                    fontWeight = FontWeight.ExtraBold
+                )
+            },
+            text = {
+                OutlinedTextField(
+                    value = draftTemp,
+                    onValueChange = { draftTemp = it.take(5) },
+                    singleLine = true,
+                    label = { Text("16 - 30 °C") },
+                    suffix = { Text("°C") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { submit() }),
+                    modifier = Modifier.fillMaxWidth()
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = { submit() },
+                    shape = ExpressiveShape.Pill,
+                    colors = ButtonDefaults.buttonColors(containerColor = c.accent, contentColor = c.accentInk)
+                ) {
+                    Text(if (en) "Apply" else "Terapkan", fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showTempDialog = false }) {
+                    Text(if (en) "Cancel" else "Batal")
+                }
+            }
+        )
     }
 }

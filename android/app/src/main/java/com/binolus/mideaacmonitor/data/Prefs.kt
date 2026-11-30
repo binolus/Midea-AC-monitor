@@ -15,6 +15,7 @@ data class AppPrefs(
     val fallbackUrl: String = "",
     val lang: String = "id", // "id" | "en"
     val themeMode: String = "system", // "system" | "light" | "dark"
+    val dynamicColor: Boolean = true, // Material You (Android 12+)
     val strip: StripPrefs = StripPrefs(),
     val configured: Boolean = false
 )
@@ -29,6 +30,7 @@ object PrefsStore {
             fallbackUrl = sp.getString("fallback_url", "").orEmpty(),
             lang = sp.getString("lang", "id") ?: "id",
             themeMode = sp.getString("theme_mode", "system") ?: "system",
+            dynamicColor = sp.getBoolean("dynamic_color", true),
             strip = StripPrefs(
                 showT1 = sp.getBoolean("strip_t1", true),
                 showTarget = sp.getBoolean("strip_target", true),
@@ -46,6 +48,7 @@ object PrefsStore {
             .putString("fallback_url", prefs.fallbackUrl.trim().trimEnd('/'))
             .putString("lang", prefs.lang)
             .putString("theme_mode", prefs.themeMode)
+            .putBoolean("dynamic_color", prefs.dynamicColor)
             .putBoolean("strip_t1", prefs.strip.showT1)
             .putBoolean("strip_target", prefs.strip.showTarget)
             .putBoolean("strip_watt", prefs.strip.showWatt)
