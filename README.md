@@ -164,6 +164,10 @@ GOOS=linux GOARCH=amd64 CGO_ENABLED=0 \
 
 ---
 
+## Built With
+
+Developed iteratively on real hardware (OpenWrt MT7621 router + Midea Inverter AC) with AI-assisted coding using **OpenCode** and **Antigravity**.
+
 ## Disclaimer
 
 Developed for local interoperability and personal energy monitoring. Not affiliated with or endorsed by Midea Group.

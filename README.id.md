@@ -164,6 +164,10 @@ GOOS=linux GOARCH=amd64 CGO_ENABLED=0 \
 
 ---
 
+## Dibuat Dengan
+
+Dikembangkan dan diuji langsung pada perangkat nyata (router OpenWrt MT7621 + AC Inverter Midea) dengan bantuan **OpenCode** dan **Antigravity**.
+
 ## Catatan
 
 Proyek ini dikembangkan untuk tujuan interoperabilitas lokal dan pemantauan energi mandiri. Tidak berafiliasi dengan Midea Group.
