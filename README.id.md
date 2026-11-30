@@ -41,10 +41,11 @@ Banyak AC Inverter Midea (dan unit rebrand-nya) memiliki sensor telemetri lengka
   - **Anti-Bego**: mendeteksi saat kompresor inverter tertahan di putaran rendah padahal suhu ruang masih panas, lalu menyalakan `Turbo` sementara secara otomatis.
   - **Anti-Overcool**: mencegah kamar terlalu dingin saat kompresor enggan *cut-off* di frekuensi minimum dengan menggeser target sementara `+1 °C`.
   - **Timer Mati Otomatis**: jadwalkan AC mati dalam `1 / 2 / 4 / 6 jam` langsung dari router.
-- **Grafik Interaktif & Tabel Rincian**: tab `Live` (rentang `30 Mnt / 1 Jam / 4 Jam` dengan `Zoom 1x / 2x / 3x`), `Per Jam`, dan `30 Hari`, lengkap dengan tabel ringkasan di bawah grafik.
+- **Kalender Daya & Biaya (Simpan 10 Tahun)**: telusuri bulan/tahun apa saja dan ketuk tanggal mana pun untuk melihat total `kWh`, estimasi Rupiah, angka meteran, serta rincian pemakaian per jam (kapasitas hingga 3.650 hari).
+- **Grafik Interaktif (Seret & Zoom) + Tabel Rincian**: tab `Live` (rentang `30 Mnt / 1 Jam / 4 Jam`, seret jari langsung di `1x` dan geser lebar di `Zoom 2x / 3x`), `Per Jam`, dan `30 Hari`, lengkap dengan tabel ringkasan.
 - **Indikator Sumber Sensor `T1`**: menampilkan apakah suhu ruang saat ini berasal dari **Sensor AC (Plafon)** atau **Sensor Remote (Follow Me)**, plus dukungan endpoint LAN `POST /api/follow-me`.
 - **Desain Hemat NAND Flash OpenWrt**: sampel 10 detik disimpan di ring buffer RAM dan dicadangkan berkala ke `/tmp` (tmpfs/RAM); penyimpanan permanen hanya menulis saat meteran naik `+0,01 kWh`.
-- **Antarmuka PWA Adaptif**: tema Terang & Gelap (WCAG AA), navigasi bawah khusus HP dan tab atas di desktop, siap ditambahkan ke layar utama HP.
+- **PWA 2 Bahasa & Bar Status Kustom**: ganti bahasa **Bahasa Indonesia / English** dan pilih metrik bar status atas (`T1`, `Target`, `Daya`, `Hz`, `RPM Kipas`) langsung dari Pengaturan, dengan tema Terang & Gelap (WCAG AA) serta navigasi bawah mobile.
 
 ---
 

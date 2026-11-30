@@ -272,14 +272,14 @@ func (s *Store) Flush() error {
 }
 
 func (s *Store) saveDiskLocked() error {
-	// Keep at most 90 days to stay tiny on OpenWrt NAND flash
-	if len(s.days) > 90 {
+	// Keep at most 3650 days (10 years, ~600 KB max) on OpenWrt NAND flash
+	if len(s.days) > 3650 {
 		keys := make([]string, 0, len(s.days))
 		for k := range s.days {
 			keys = append(keys, k)
 		}
 		sort.Strings(keys)
-		for _, k := range keys[:len(keys)-90] {
+		for _, k := range keys[:len(keys)-3650] {
 			delete(s.days, k)
 		}
 	}
@@ -735,9 +735,6 @@ func (s *Store) History(tariff float64) HistoryResponse {
 		keys = append(keys, k)
 	}
 	sort.Strings(keys)
-	if len(keys) > 30 {
-		keys = keys[len(keys)-30:]
-	}
 	daily := make([]DayRecord, 0, len(keys))
 	for _, k := range keys {
 		daily = append(daily, *s.days[k])

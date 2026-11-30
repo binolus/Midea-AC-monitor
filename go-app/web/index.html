@@ -13,7 +13,7 @@
   <link rel="stylesheet" href="/app.css">
 </head>
 <body>
-  <a class="skip-link" href="#main-content">Lewati ke konten utama</a>
+  <a class="skip-link" href="#main-content" data-i18n="skip_main">Lewati ke konten utama</a>
 
   <header class="topbar">
     <div class="topbar-inner">
@@ -21,7 +21,7 @@
         <h1>Midea AC</h1>
         <span id="conn-badge" class="status-badge" role="status" aria-live="polite">
           <span class="status-dot" aria-hidden="true"></span>
-          <span id="conn-text">Menghubungkan...</span>
+          <span id="conn-text" data-i18n="connecting">Menghubungkan...</span>
         </span>
       </div>
 
@@ -31,7 +31,7 @@
             <path d="M21 12a9 9 0 1 1-2.64-6.36"/>
             <polyline points="21 3 21 9 15 9"/>
           </svg>
-          <span class="btn-label">Segarkan</span>
+          <span class="btn-label" data-i18n="btn_refresh">Segarkan</span>
         </button>
         <button type="button" id="btn-theme" class="btn-icon" aria-label="Ganti tema tampilan" aria-pressed="false">
           <svg id="icon-theme" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true">
@@ -44,7 +44,7 @@
             <circle cx="12" cy="12" r="3"/>
             <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.08a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
           </svg>
-          <span class="btn-label">Pengaturan</span>
+          <span class="btn-label" data-i18n="btn_settings">Pengaturan</span>
         </button>
       </nav>
     </div>
@@ -53,15 +53,15 @@
   <main id="main-content" class="container">
     <div id="error-banner" class="error-banner" role="alert" hidden>
       <div class="error-body">
-        <strong id="error-title">Koneksi ke AC terganggu</strong>
-        <p id="error-detail">Tidak dapat membaca status dari unit AC di jaringan lokal.</p>
+        <strong id="error-title" data-i18n="err_conn_title">Koneksi ke AC terganggu</strong>
+        <p id="error-detail" data-i18n="err_conn_detail">Tidak dapat membaca status dari unit AC di jaringan lokal.</p>
       </div>
-      <button type="button" id="btn-retry" class="btn-secondary">Coba Lagi</button>
+      <button type="button" id="btn-retry" class="btn-secondary" data-i18n="btn_retry">Coba Lagi</button>
     </div>
 
     <div id="loading-panel" class="state-panel" role="status" aria-live="polite">
-      <p class="state-title">Membaca sensor AC dari jaringan lokal...</p>
-      <p class="state-sub">Menunggu respons protokol LAN dari router.</p>
+      <p class="state-title" data-i18n="loading_title">Membaca sensor AC dari jaringan lokal...</p>
+      <p class="state-sub" data-i18n="loading_sub">Menunggu respons protokol LAN dari router.</p>
     </div>
 
     <div id="dashboard" hidden>
@@ -73,40 +73,44 @@
               <line x1="12" y1="6" x2="12" y2="10"/>
               <circle cx="12" cy="15" r="2"/>
             </svg>
-            <span>Remote</span>
+            <span data-i18n="nav_remote">Remote</span>
           </button>
           <button type="button" class="nav-tab" data-view="power">
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true">
               <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
             </svg>
-            <span>Daya &amp; Biaya</span>
+            <span data-i18n="nav_power">Daya &amp; Biaya</span>
           </button>
           <button type="button" class="nav-tab" data-view="charts">
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true">
               <polyline points="3 17 9 11 13 15 21 7"/>
               <line x1="3" y1="21" x2="21" y2="21"/>
             </svg>
-            <span>Grafik &amp; Tabel</span>
+            <span data-i18n="nav_charts">Grafik &amp; Tabel</span>
           </button>
         </nav>
 
-        <div class="quick-strip" aria-label="Ringkasan langsung">
-          <div class="quick-item">
+        <div id="quick-strip" class="quick-strip" aria-label="Ringkasan langsung">
+          <div class="quick-item" data-strip="t1">
             <span class="quick-label">T1</span>
             <strong id="q-t1" class="num">--</strong>
             <span id="q-fm-badge" class="sensor-src-badge">Sensor AC</span>
           </div>
-          <div class="quick-item">
-            <span class="quick-label">Target</span>
+          <div class="quick-item" data-strip="target">
+            <span class="quick-label" data-i18n="q_target">Target</span>
             <strong id="q-target" class="num">--</strong>
           </div>
-          <div class="quick-item">
-            <span class="quick-label">Daya</span>
+          <div class="quick-item" data-strip="watt">
+            <span class="quick-label" data-i18n="q_watt">Daya</span>
             <strong id="q-watt" class="num">--</strong>
           </div>
-          <div class="quick-item">
-            <span class="quick-label">Kompresor</span>
+          <div class="quick-item" data-strip="hz">
+            <span class="quick-label" data-i18n="q_hz">Kompresor</span>
             <strong id="q-hz" class="num">--</strong>
+          </div>
+          <div class="quick-item" data-strip="rpm">
+            <span class="quick-label" data-i18n="q_rpm">Kipas</span>
+            <strong id="q-rpm" class="num">--</strong>
           </div>
         </div>
       </div>
@@ -117,9 +121,9 @@
           <div class="panel thermostat-panel">
             <div class="panel-head">
               <div>
-                <h2>Kontrol Suhu</h2>
+                <h2 data-i18n="temp_ctrl_title">Kontrol Suhu</h2>
                 <p class="panel-meta">
-                  Ruang (T1): <strong id="hero-indoor" class="num">--</strong>
+                  <span data-i18n="room_t1_prefix">Ruang (T1):</span> <strong id="hero-indoor" class="num">--</strong>
                   <span id="hero-fm-badge" class="sensor-src-badge">Sensor AC</span>
                 </p>
               </div>
@@ -135,18 +139,18 @@
             <div class="setpoint-row">
               <button type="button" id="btn-temp-down" class="btn-step" aria-label="Turunkan suhu target 0,5 derajat">-0,5</button>
               <div class="setpoint-readout">
-                <label class="setpoint-caption" for="target-temp-input">Target Suhu (ketik 16-30)</label>
+                <label class="setpoint-caption" for="target-temp-input" data-i18n="target_caption">Target Suhu (ketik 16-30)</label>
                 <div class="setpoint-input-wrap">
                   <input id="target-temp-input" class="setpoint-input num" type="number" inputmode="decimal" min="16" max="30" step="0.5" placeholder="--" aria-label="Ketik target suhu dalam Celcius">
                   <span class="unit">°C</span>
                 </div>
-                <button type="button" id="btn-temp-apply" class="btn-temp-apply" hidden>Terapkan Suhu</button>
+                <button type="button" id="btn-temp-apply" class="btn-temp-apply" data-i18n="btn_apply_temp" hidden>Terapkan Suhu</button>
               </div>
               <button type="button" id="btn-temp-up" class="btn-step" aria-label="Naikkan suhu target 0,5 derajat">+0,5</button>
             </div>
 
             <div class="control-group">
-              <span class="group-label" id="lbl-mode">Mode Operasi</span>
+              <span class="group-label" id="lbl-mode" data-i18n="lbl_mode">Mode Operasi</span>
               <div class="segmented" role="group" aria-labelledby="lbl-mode">
                 <button type="button" class="seg-btn" data-control="mode" data-value="2">Cool</button>
                 <button type="button" class="seg-btn" data-control="mode" data-value="3">Dry</button>
@@ -156,7 +160,7 @@
             </div>
 
             <div class="control-group">
-              <span class="group-label" id="lbl-fan">Kecepatan Kipas</span>
+              <span class="group-label" id="lbl-fan" data-i18n="lbl_fan">Kecepatan Kipas</span>
               <div class="segmented" role="group" aria-labelledby="lbl-fan">
                 <button type="button" class="seg-btn" data-control="fan_speed" data-value="102">Auto</button>
                 <button type="button" class="seg-btn" data-control="fan_speed" data-value="40">Low</button>
@@ -166,20 +170,20 @@
             </div>
 
             <div class="control-group">
-              <span class="group-label" id="lbl-swing">Arah Swing</span>
+              <span class="group-label" id="lbl-swing" data-i18n="lbl_swing">Arah Swing</span>
               <div class="segmented segmented-2" role="group" aria-labelledby="lbl-swing">
-                <button type="button" class="seg-btn" data-control="swing_mode" data-value="0">Mati</button>
-                <button type="button" class="seg-btn" data-control="swing_mode" data-value="12">Vertikal</button>
+                <button type="button" class="seg-btn" data-control="swing_mode" data-value="0" data-i18n="swing_off">Mati</button>
+                <button type="button" class="seg-btn" data-control="swing_mode" data-value="12" data-i18n="swing_vert">Vertikal</button>
               </div>
             </div>
 
             <div class="control-group">
-              <span class="group-label" id="lbl-feat">Fitur Tambahan</span>
+              <span class="group-label" id="lbl-feat" data-i18n="lbl_feat">Fitur Tambahan</span>
               <div class="feature-row segmented-wide" role="group" aria-labelledby="lbl-feat">
                 <button type="button" id="btn-eco" class="toggle-btn" aria-pressed="false">ECO</button>
                 <button type="button" id="btn-turbo" class="toggle-btn" aria-pressed="false">Turbo</button>
                 <button type="button" id="btn-sleep" class="toggle-btn" aria-pressed="false">Sleep</button>
-                <button type="button" id="btn-display" class="toggle-btn" aria-pressed="false">Layar LED</button>
+                <button type="button" id="btn-display" class="toggle-btn" aria-pressed="false" data-i18n="btn_led">Layar LED</button>
               </div>
             </div>
           </div>
@@ -187,22 +191,22 @@
           <div class="panel router-ctrl-panel">
             <div class="panel-head">
               <div>
-                <h2>Otomasi &amp; Timer Router</h2>
-                <p class="panel-meta">Berjalan 24/7 di OpenWrt meski HP ditutup</p>
+                <h2 data-i18n="auto_panel_title">Otomasi &amp; Timer Router</h2>
+                <p class="panel-meta" data-i18n="auto_panel_sub">Berjalan 24/7 di OpenWrt meski HP ditutup</p>
               </div>
               <span id="auto-badge" class="auto-badge">Manual</span>
             </div>
 
             <div class="control-group first-group">
-              <span class="group-label" id="lbl-auto">Otomasi Cerdas</span>
+              <span class="group-label" id="lbl-auto" data-i18n="lbl_auto">Otomasi Cerdas</span>
               <div class="auto-row" role="group" aria-labelledby="lbl-auto">
                 <button type="button" id="btn-anti-bego" class="toggle-btn auto-btn" aria-pressed="false">
                   <span class="auto-btn-title">Anti-Bego</span>
-                  <span class="auto-btn-sub">Auto-Turbo jika tertahan</span>
+                  <span class="auto-btn-sub" data-i18n="anti_bego_sub">Auto-Turbo jika tertahan</span>
                 </button>
                 <button type="button" id="btn-anti-overcool" class="toggle-btn auto-btn" aria-pressed="false">
                   <span class="auto-btn-title">Anti-Overcool</span>
-                  <span class="auto-btn-sub">Geser +1°C saat dingin</span>
+                  <span class="auto-btn-sub" data-i18n="anti_overcool_sub">Geser +1°C saat dingin</span>
                 </button>
               </div>
               <p id="auto-note" class="auto-note">Nonaktif (kontrol manual sepenuhnya)</p>
@@ -210,21 +214,21 @@
 
             <div class="control-group">
               <div class="group-head">
-                <span class="group-label" id="lbl-timer">Timer Mati Otomatis</span>
+                <span class="group-label" id="lbl-timer" data-i18n="lbl_timer">Timer Mati Otomatis</span>
                 <span id="timer-status" class="timer-status num" aria-live="polite">Nonaktif</span>
               </div>
               <div class="segmented" role="group" aria-labelledby="lbl-timer">
-                <button type="button" class="timer-btn" data-minutes="60">1 Jam</button>
-                <button type="button" class="timer-btn" data-minutes="120">2 Jam</button>
-                <button type="button" class="timer-btn" data-minutes="240">4 Jam</button>
-                <button type="button" class="timer-btn" data-minutes="360">6 Jam</button>
+                <button type="button" class="timer-btn" data-minutes="60" data-i18n="t_1h">1 Jam</button>
+                <button type="button" class="timer-btn" data-minutes="120" data-i18n="t_2h">2 Jam</button>
+                <button type="button" class="timer-btn" data-minutes="240" data-i18n="t_4h">4 Jam</button>
+                <button type="button" class="timer-btn" data-minutes="360" data-i18n="t_6h">6 Jam</button>
               </div>
-              <button type="button" id="btn-timer-cancel" class="btn-timer-cancel" hidden>Batalkan Timer Mati</button>
+              <button type="button" id="btn-timer-cancel" class="btn-timer-cancel" data-i18n="btn_timer_cancel" hidden>Batalkan Timer Mati</button>
             </div>
 
             <div class="followme-card">
               <div class="group-head">
-                <span class="group-label">Status Sensor Suhu Ruang (T1)</span>
+                <span class="group-label" data-i18n="fm_card_title">Status Sensor Suhu Ruang (T1)</span>
                 <span id="fm-card-badge" class="sensor-src-badge">Sensor AC</span>
               </div>
               <p id="fm-card-desc" class="auto-note">AC sedang membaca suhu dari sensor bawaan unit indoor di plafon.</p>
@@ -238,7 +242,7 @@
         <div class="panel power-panel">
           <div class="panel-head">
             <div>
-              <h2>Daya dan Biaya Listrik</h2>
+              <h2 data-i18n="power_title">Daya dan Biaya Listrik</h2>
               <p id="watt-source-note" class="panel-meta">Menghitung dari meteran internal AC</p>
             </div>
             <span id="tariff-chip" class="meta-chip num">Rp 1.445/kWh</span>
@@ -246,7 +250,7 @@
 
           <div class="watt-hero">
             <div class="watt-main">
-              <span class="watt-label">Estimasi Daya Saat Ini</span>
+              <span class="watt-label" data-i18n="watt_est_lbl">Estimasi Daya Saat Ini</span>
               <div class="watt-row">
                 <div class="watt-number num"><span id="watt-value">--</span><span class="unit">W</span></div>
                 <span id="watt-rate" class="watt-rate num">-- / jam</span>
@@ -254,7 +258,7 @@
             </div>
             <div class="comp-meter">
               <div class="comp-row">
-                <span>Beban Kompresor</span>
+                <span data-i18n="comp_load_lbl">Beban Kompresor</span>
                 <strong id="comp-hz-hero" class="num">-- Hz</strong>
               </div>
               <div class="meter-track" role="progressbar" aria-label="Frekuensi kompresor" aria-valuemin="0" aria-valuemax="90" aria-valuenow="0" id="comp-bar-track">
@@ -265,52 +269,93 @@
 
           <dl class="cost-grid">
             <div class="cost-cell">
-              <dt>Hari Ini</dt>
+              <dt data-i18n="cost_today">Hari Ini</dt>
               <dd class="cost-primary num" id="today-cost">Rp 0</dd>
               <dd class="cost-sub num" id="today-kwh">0,00 kWh</dd>
             </div>
             <div class="cost-cell">
-              <dt>Bulan Ini</dt>
+              <dt data-i18n="cost_month">Bulan Ini</dt>
               <dd class="cost-primary num" id="month-cost">Rp 0</dd>
               <dd class="cost-sub num" id="month-kwh">0,00 kWh</dd>
             </div>
             <div class="cost-cell">
-              <dt>Meteran Total AC</dt>
+              <dt data-i18n="cost_total">Meteran Total AC</dt>
               <dd class="cost-primary num" id="total-kwh">-- kWh</dd>
               <dd class="cost-sub" id="last-updated-text">Pembaruan: --</dd>
             </div>
           </dl>
         </div>
 
+        <!-- MONTHLY COST CALENDAR -->
+        <section class="panel calendar-section" aria-labelledby="calendar-heading">
+          <div class="cal-head">
+            <div>
+              <h2 id="calendar-heading" data-i18n="cal_title">Kalender Daya &amp; Biaya</h2>
+              <p id="cal-month-summary" class="panel-meta">Pilih tanggal untuk lihat rincian kWh dan biaya</p>
+            </div>
+            <div class="cal-nav">
+              <button type="button" id="cal-prev" class="btn-cal-nav" aria-label="Bulan sebelumnya">&lsaquo;</button>
+              <strong id="cal-month-label" class="cal-month-label num">--</strong>
+              <button type="button" id="cal-next" class="btn-cal-nav" aria-label="Bulan berikutnya">&rsaquo;</button>
+              <button type="button" id="cal-today" class="btn-cal-today" data-i18n="cal_today_btn">Hari Ini</button>
+            </div>
+          </div>
+
+          <div id="cal-weekdays" class="cal-weekdays" aria-hidden="true"></div>
+          <div id="cal-grid" class="cal-grid" role="grid" aria-labelledby="cal-month-label"></div>
+
+          <div id="cal-detail" class="cal-detail" aria-live="polite">
+            <div class="cal-detail-head">
+              <strong id="cal-detail-date">--</strong>
+              <span id="cal-detail-meter" class="panel-meta num"></span>
+            </div>
+            <div class="cal-detail-stats">
+              <div class="cal-stat">
+                <span class="cal-stat-lbl" data-i18n="cal_stat_energy">Total Energi</span>
+                <strong id="cal-detail-kwh" class="num">--</strong>
+              </div>
+              <div class="cal-stat">
+                <span class="cal-stat-lbl" data-i18n="cal_stat_cost">Estimasi Biaya</span>
+                <strong id="cal-detail-cost" class="num">--</strong>
+              </div>
+              <div class="cal-stat">
+                <span class="cal-stat-lbl" data-i18n="cal_stat_hours">Jam Aktif</span>
+                <strong id="cal-detail-hours-cnt" class="num">--</strong>
+              </div>
+            </div>
+            <div id="cal-hours-wrap" class="cal-hours-wrap"></div>
+          </div>
+        </section>
+
         <section class="panel telemetry-section" aria-labelledby="telemetry-heading">
           <div class="section-head">
-            <h2 id="telemetry-heading">Sensor Suhu dan Mekanik Unit</h2>
-            <span class="panel-meta">Pembacaan langsung dari PCB indoor dan outdoor</span>
+            <h2 id="telemetry-heading" data-i18n="sensor_title">Sensor Suhu dan Mekanik Unit</h2>
+            <span class="panel-meta" data-i18n="sensor_sub">Pembacaan langsung dari PCB indoor dan outdoor</span>
           </div>
           <dl class="sensor-strip">
             <div class="sensor-item">
-              <dt>Ruang (T1)</dt>
+              <dt data-i18n="s_t1">Ruang (T1)</dt>
               <dd id="s-indoor" class="num">--</dd>
               <dd id="s-indoor-src" class="sensor-sub">Sensor AC (Plafon)</dd>
             </div>
             <div class="sensor-item">
-              <dt>Koil Evap (T2)</dt>
+              <dt data-i18n="s_t2">Koil Evap (T2)</dt>
               <dd id="s-evap" class="num accent-val">--</dd>
             </div>
             <div class="sensor-item">
-              <dt>Koil Outdoor (T3)</dt>
+              <dt data-i18n="s_t3">Koil Outdoor (T3)</dt>
               <dd id="s-cond" class="num thermal-val">--</dd>
             </div>
             <div class="sensor-item">
-              <dt>Udara Luar (T4)</dt>
+              <dt data-i18n="s_t4">Udara Luar (T4)</dt>
               <dd id="s-outdoor" class="num thermal-val">--</dd>
             </div>
             <div class="sensor-item">
-              <dt>Kompresor</dt>
+              <dt data-i18n="s_comp">Kompresor</dt>
               <dd id="s-comp" class="num">--</dd>
             </div>
             <div class="sensor-item">
-              <dt>Kipas Indoor</dt>
+              <dt data-i18n="s_rpm">Kipas Indoor</dt>
               <dd id="s-rpm" class="num">--</dd>
             </div>
           </dl>
@@ -319,7 +364,7 @@
         <section class="panel diag-section" aria-labelledby="diag-heading">
           <div class="section-head">
             <div class="diag-title-wrap">
-              <h2 id="diag-heading">Diagnosa Kerja AC</h2>
+              <h2 id="diag-heading" data-i18n="diag_title">Diagnosa Kerja AC</h2>
               <span id="diag-badge" class="diag-badge">Mengamati</span>
             </div>
             <span id="diag-trend-meta" class="panel-meta">Tren suhu 10 menit: Mengamati</span>
@@ -333,19 +378,19 @@
 
           <dl class="diag-metrics">
             <div class="diag-metric">
-              <dt>Selisih Target (T1 - Set)</dt>
+              <dt data-i18n="d_delta_target">Selisih Target (T1 - Set)</dt>
               <dd id="d-delta-target" class="num">--</dd>
             </div>
             <div class="diag-metric">
-              <dt>Beda Koil (T1 - T2)</dt>
+              <dt data-i18n="d_delta_coil">Beda Koil (T1 - T2)</dt>
               <dd id="d-delta-coil" class="num">--</dd>
             </div>
             <div class="diag-metric">
-              <dt>Beda Outdoor (T3 - T4)</dt>
+              <dt data-i18n="d_delta_out">Beda Outdoor (T3 - T4)</dt>
               <dd id="d-delta-out" class="num">--</dd>
             </div>
             <div class="diag-metric">
-              <dt>Tren 10 Menit</dt>
+              <dt data-i18n="d_trend">Tren 10 Menit</dt>
               <dd id="d-trend" class="num">--</dd>
             </div>
           </dl>
@@ -357,25 +402,25 @@
         <div class="panel chart-section">
           <div class="chart-head">
             <div>
-              <h2 id="chart-heading">Grafik &amp; Tabel Riwayat</h2>
-              <p id="chart-subtitle" class="panel-meta">Rekaman RAM lokal (geser grafik saat zoom atau ketuk untuk baca angka)</p>
+              <h2 id="chart-heading" data-i18n="chart_title">Grafik &amp; Tabel Riwayat</h2>
+              <p id="chart-subtitle" class="panel-meta">Rekaman RAM lokal</p>
             </div>
             <div class="tabs" role="tablist" aria-label="Jenis data grafik">
-              <button type="button" role="tab" id="tab-live" class="tab-btn" aria-selected="true" data-tab="live">Live</button>
-              <button type="button" role="tab" id="tab-hourly" class="tab-btn" aria-selected="false" data-tab="hourly">Per Jam</button>
-              <button type="button" role="tab" id="tab-daily" class="tab-btn" aria-selected="false" data-tab="daily">30 Hari</button>
+              <button type="button" role="tab" id="tab-live" class="tab-btn" aria-selected="true" data-tab="live" data-i18n="tab_live">Live</button>
+              <button type="button" role="tab" id="tab-hourly" class="tab-btn" aria-selected="false" data-tab="hourly" data-i18n="tab_hourly">Per Jam</button>
+              <button type="button" role="tab" id="tab-daily" class="tab-btn" aria-selected="false" data-tab="daily" data-i18n="tab_daily">30 Hari</button>
             </div>
           </div>
 
           <div class="chart-controls">
             <div id="range-group" class="pill-group" role="group" aria-label="Rentang waktu live">
-              <span class="pill-label">Rentang:</span>
-              <button type="button" class="pill-btn" data-range="30" aria-pressed="false">30 Mnt</button>
-              <button type="button" class="pill-btn" data-range="60" aria-pressed="true">1 Jam</button>
-              <button type="button" class="pill-btn" data-range="240" aria-pressed="false">4 Jam</button>
+              <span class="pill-label" data-i18n="lbl_range">Rentang:</span>
+              <button type="button" class="pill-btn" data-range="30" aria-pressed="false" data-i18n="r_30m">30 Mnt</button>
+              <button type="button" class="pill-btn" data-range="60" aria-pressed="true" data-i18n="r_1h">1 Jam</button>
+              <button type="button" class="pill-btn" data-range="240" aria-pressed="false" data-i18n="r_4h">4 Jam</button>
             </div>
             <div class="pill-group" role="group" aria-label="Zoom grafik">
-              <span class="pill-label">Zoom:</span>
+              <span class="pill-label" data-i18n="lbl_zoom">Zoom:</span>
               <button type="button" class="pill-btn" data-zoom="1" aria-pressed="true">1x</button>
               <button type="button" class="pill-btn" data-zoom="2" aria-pressed="false">2x</button>
               <button type="button" class="pill-btn" data-zoom="3" aria-pressed="false">3x</button>
@@ -388,8 +433,8 @@
             <div id="chart-empty" class="chart-empty" hidden>
               <p id="chart-empty-msg">Belum cukup data untuk menampilkan grafik.</p>
             </div>
-            <div id="chart-scroll" class="chart-scroll">
-              <svg id="chart-svg" class="chart-svg" viewBox="0 0 760 270" role="img" aria-label="Grafik telemetri dan konsumsi listrik AC"></svg>
+            <div id="chart-scroll" class="chart-scroll is-zoom-1">
+              <svg id="chart-svg" class="chart-svg is-scrub" viewBox="0 0 760 270" role="img" aria-label="Grafik telemetri dan konsumsi listrik AC"></svg>
             </div>
           </div>
           <div id="chart-readout" class="chart-readout" aria-live="polite"></div>
@@ -397,7 +442,7 @@
 
         <div class="panel table-section">
           <div class="section-head">
-            <h2 id="table-heading">Tabel Rincian</h2>
+            <h2 id="table-heading" data-i18n="table_title">Tabel Rincian</h2>
             <span id="table-meta" class="panel-meta">Terbaru di atas</span>
           </div>
           <div class="table-wrap">
@@ -418,38 +463,72 @@
         <line x1="12" y1="6" x2="12" y2="10"/>
         <circle cx="12" cy="15" r="2"/>
       </svg>
-      <span>Remote</span>
+      <span data-i18n="nav_remote">Remote</span>
     </button>
     <button type="button" class="bnav-btn" data-view="power">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true">
         <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
       </svg>
-      <span>Daya &amp; Biaya</span>
+      <span data-i18n="nav_power">Daya &amp; Biaya</span>
     </button>
     <button type="button" class="bnav-btn" data-view="charts">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true">
         <polyline points="3 17 9 11 13 15 21 7"/>
         <line x1="3" y1="21" x2="21" y2="21"/>
       </svg>
-      <span>Grafik &amp; Tabel</span>
+      <span data-i18n="nav_charts">Grafik &amp; Tabel</span>
     </button>
   </nav>
 
   <footer class="footer">
     <div class="footer-inner">
       <span id="footer-device">Midea LAN Monitor</span>
-      <span>100% lokal di OpenWrt, tanpa cloud</span>
+      <span data-i18n="footer_local">100% lokal di OpenWrt, tanpa cloud</span>
     </div>
   </footer>
 
   <dialog id="settings-dialog" class="dialog" aria-labelledby="dialog-title">
     <div class="dialog-head">
-      <h2 id="dialog-title">Pengaturan Monitor AC</h2>
-      <button type="button" id="btn-close-dialog" class="btn-icon" aria-label="Tutup dialog pengaturan">Tutup</button>
+      <h2 id="dialog-title" data-i18n="dlg_title">Pengaturan Monitor AC</h2>
+      <button type="button" id="btn-close-dialog" class="btn-icon" aria-label="Tutup dialog pengaturan" data-i18n="btn_close">Tutup</button>
     </div>
     <form id="settings-form" class="dialog-body">
       <div class="field">
-        <label for="tariff-input">Tarif Listrik PLN (Rp per kWh)</label>
+        <span class="field-title" data-i18n="dlg_lang_lbl">Bahasa Tampilan / Language</span>
+        <div class="segmented segmented-2" role="group" aria-label="Language">
+          <button type="button" id="btn-lang-id" class="lang-btn" data-lang="id" aria-pressed="true">Bahasa Indonesia</button>
+          <button type="button" id="btn-lang-en" class="lang-btn" data-lang="en" aria-pressed="false">English</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <span class="field-title" data-i18n="dlg_strip_lbl">Item Bar Status Atas</span>
+        <div class="strip-check-grid">
+          <label class="checkbox-label">
+            <input type="checkbox" class="strip-toggle" data-strip-key="t1" checked>
+            <span data-i18n="strip_opt_t1">Suhu Ruang (T1)</span>
+          </label>
+          <label class="checkbox-label">
+            <input type="checkbox" class="strip-toggle" data-strip-key="target" checked>
+            <span data-i18n="strip_opt_target">Target Suhu</span>
+          </label>
+          <label class="checkbox-label">
+            <input type="checkbox" class="strip-toggle" data-strip-key="watt" checked>
+            <span data-i18n="strip_opt_watt">Daya (Watt)</span>
+          </label>
+          <label class="checkbox-label">
+            <input type="checkbox" class="strip-toggle" data-strip-key="hz" checked>
+            <span data-i18n="strip_opt_hz">Kompresor (Hz)</span>
+          </label>
+          <label class="checkbox-label">
+            <input type="checkbox" class="strip-toggle" data-strip-key="rpm" checked>
+            <span data-i18n="strip_opt_rpm">Kipas Indoor (RPM)</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="tariff-input" data-i18n="dlg_tariff_lbl">Tarif Listrik PLN (Rp per kWh)</label>
         <input id="tariff-input" name="tariff_idr" type="number" step="0.01" min="100" max="20000" required>
         <div class="preset-row">
           <button type="button" class="preset-btn" data-tariff="1444.70">R1 1300/2200VA (1.444,70)</button>
@@ -460,24 +539,24 @@
       <div class="field checkbox-field">
         <label class="checkbox-label">
           <input id="beep-input" name="beep_on" type="checkbox">
-          <span>Bunyi beep unit AC saat perintah dikirim</span>
+          <span data-i18n="dlg_beep_lbl">Bunyi beep unit AC saat perintah dikirim</span>
         </label>
       </div>
 
       <div class="device-info">
-        <h3>Informasi Perangkat</h3>
+        <h3 data-i18n="dlg_dev_info">Informasi Perangkat</h3>
         <dl class="info-list">
-          <div><dt>Nama</dt><dd id="info-name">--</dd></div>
-          <div><dt>IP Lokal</dt><dd id="info-ip" class="num">--</dd></div>
-          <div><dt>Serial Number</dt><dd id="info-sn" class="num">--</dd></div>
+          <div><dt data-i18n="dlg_dev_name">Nama</dt><dd id="info-name">--</dd></div>
+          <div><dt data-i18n="dlg_dev_ip">IP Lokal</dt><dd id="info-ip" class="num">--</dd></div>
+          <div><dt data-i18n="dlg_dev_sn">Serial Number</dt><dd id="info-sn" class="num">--</dd></div>
         </dl>
       </div>
 
       <p id="settings-feedback" class="form-feedback" role="status" aria-live="polite"></p>
 
       <div class="dialog-actions">
-        <button type="button" id="btn-cancel-dialog" class="btn-secondary">Batal</button>
-        <button type="submit" id="btn-save-settings" class="btn-primary">Simpan Pengaturan</button>
+        <button type="button" id="btn-cancel-dialog" class="btn-secondary" data-i18n="btn_cancel">Batal</button>
+        <button type="submit" id="btn-save-settings" class="btn-primary" data-i18n="btn_save">Simpan Pengaturan</button>
       </div>
     </form>
   </dialog>

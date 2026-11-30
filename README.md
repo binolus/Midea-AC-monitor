@@ -41,10 +41,11 @@ Many Midea Inverter ACs (and OEM rebrands) expose rich hardware telemetry over t
   - **Anti-Bego (Stall Boost)**: detects when the inverter gets stuck at low compressor Hz while the room stays warm, then temporarily enables `Turbo` silently.
   - **Anti-Overcool**: prevents overcooling when the compressor refuses to cut off at minimum Hz by temporarily shifting the setpoint `+1 °C`.
   - **Auto-Off Timer**: schedule `1 / 2 / 4 / 6 hour` shutoffs directly on the router.
-- **Interactive Zoomable Charts & Data Tables**: `Live` (`30 Min / 1 Hr / 4 Hr` ranges with `1x / 2x / 3x` zoom + horizontal pan), `Hourly`, and `30-Day` views paired with readable summary tables.
+- **10-Year Power & Cost Calendar**: browse any month and tap any date to inspect total `kWh`, estimated cost, meter range, and exact hourly usage breakdown (retains up to 3,650 days on flash).
+- **Interactive Touch-Drag Charts & Data Tables**: `Live` (`30 Min / 1 Hr / 4 Hr` ranges with touch-drag scrubbing at `1x`, `2x / 3x` zoom + horizontal pan), `Hourly`, and `30-Day` views paired with readable summary tables.
 - **Room Sensor Source Indicator (`T1`)**: shows whether `T1` comes from the **AC Ceiling Sensor** or **Remote / External Follow Me**, plus a `POST /api/follow-me` LAN endpoint for external sensors.
 - **OpenWrt NAND Flash-Safe Storage**: 10-second live samples remain in an in-memory ring buffer backed up periodically to `/tmp` (tmpfs/RAM); persistent flash storage only flushes on `+0.01 kWh` increments.
-- **Responsive Mobile & Desktop PWA**: WCAG AA Light and Dark themes, fixed mobile bottom navigation bar, and clean desktop top tabs.
+- **Bilingual & Customizable PWA**: switch between **English** and **Bahasa Indonesia** in Settings, toggle which live metrics appear on the top status bar (`T1`, `Target`, `Watt`, `Hz`, `RPM`), with WCAG AA Light/Dark themes and fixed mobile bottom navigation.
 
 ---
 
