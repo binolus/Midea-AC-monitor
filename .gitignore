@@ -1,0 +1,19 @@
+# Konfigurasi & kredensial lokal (JANGAN pernah di-commit)
+config.json
+router-config.json
+probe_result.json
+history.json
+*-live.json
+*.local.json
+
+# Hasil build & artifak biner
+dist/
+*.exe
+*.bin
+
+# Python & OS cache
+__pycache__/
+*.py[cod]
+.venv/
+.DS_Store
+Thumbs.db

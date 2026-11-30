@@ -1,0 +1,18 @@
+{
+  "ip": "192.168.1.100",
+  "port": 6444,
+  "id": 123456789012345,
+  "sn": "000000P0000000000000000000000000",
+  "name": "AC Kamar",
+  "version": 3,
+  "token": "ISI_TOKEN_HEX_DARI_PROBE_PY",
+  "key": "ISI_KEY_HEX_DARI_PROBE_PY",
+  "listen": ":14123",
+  "tariff_idr": 1444.70,
+  "poll_interval_sec": 10,
+  "beep_on": false,
+  "data_dir": "/etc/midea-monitor",
+  "live_path": "/tmp/midea-monitor-live.json",
+  "anti_bego": false,
+  "anti_overcool": false
+}
