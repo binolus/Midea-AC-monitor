@@ -14,7 +14,7 @@
   <img src="https://img.shields.io/badge/Platform-OpenWrt%20%7C%20Linux-0B6678?style=for-the-badge&logo=openwrt&logoColor=white" alt="OpenWrt dan Linux" />
   <img src="https://img.shields.io/badge/UI-PWA%20Mobile%20%26%20Desktop-1976D2?style=for-the-badge" alt="PWA Mobile dan Desktop" />
   <a href="LICENSE">
-    <img src="https://img.shields.io/badge/Lisensi-MIT-1E9E5A?style=for-the-badge" alt="MIT License" />
+    <img src="https://img.shields.io/github/license/binolus/Midea-AC-monitor?color=1E9E5A&style=for-the-badge" alt="MIT License" />
   </a>
 </p>
 
@@ -88,10 +88,14 @@ Protokol lokal Midea V3 membutuhkan pasangan `token` dan `key` yang diambil satu
 
 Prasyarat: **Go 1.24+** (tanpa dependensi eksternal / zero third-party Go modules, `CGO_ENABLED=0`).
 
+```bash
+git clone https://github.com/binolus/Midea-AC-monitor.git
+cd Midea-AC-monitor/go-app
+```
+
 ### 1. Build untuk OpenWrt (MIPS Little-Endian / MT7621, contoh: JCG Q20, Xiaomi Mi Router 4A Gigabit)
 
 ```bash
-cd go-app
 GOOS=linux GOARCH=mipsle GOMIPS=softfloat CGO_ENABLED=0 \
   go build -trimpath -ldflags="-s -w" -o ../dist/midea-monitor-mipsle .
 ```
