@@ -38,9 +38,9 @@ jobs:
             echo "tag=v0.1.0-dev-${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Build Android Release APK
+      - name: Run Android Unit Tests & Build Release APK
         working-directory: android
-        run: gradle :app:assembleRelease --no-daemon --stacktrace
+        run: gradle :app:testDebugUnitTest :app:assembleRelease --no-daemon --stacktrace
 
       - name: Package APK
         shell: bash

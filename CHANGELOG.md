@@ -4,6 +4,13 @@ All notable changes to **Midea AC Monitor** are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [0.1.1] - 2026-11-30
+
+### Fixed
+- **Android crash after 5 seconds on launch / offline router**: replaced bare `async` inside `viewModelScope.launch` with `supervisorScope` + `runCatching` + `CoroutineExceptionHandler` so a 5s connection timeout or unreachable router never crashes the app.
+- **First-launch polling**: paused automatic background polling until the user saves their router LAN/Tailscale URL in Settings.
+- **R8 Serialization Safety**: hardened ProGuard/R8 keep rules for `com.binolus.mideaacmonitor.data.**` and added JUnit serialization tests in CI.
+
 ## [0.1.0] - 2026-11-30
 
 First public release combining the zero-dependency OpenWrt Go monitoring daemon/PWA and the native Android client app.
@@ -29,4 +36,5 @@ First public release combining the zero-dependency OpenWrt Go monitoring daemon/
 #### CI / CD (`.github/workflows/build-release.yml`)
 - Automated GitHub Actions builds for signed Android APK (`midea-ac-monitor-v*.apk`) and OpenWrt static binaries (`mipsle`, `arm64`, `amd64`), with automatic GitHub Release publishing on version tags.
 
+[0.1.1]: https://github.com/binolus/Midea-AC-monitor/releases/tag/v0.1.1
 [0.1.0]: https://github.com/binolus/Midea-AC-monitor/releases/tag/v0.1.0
