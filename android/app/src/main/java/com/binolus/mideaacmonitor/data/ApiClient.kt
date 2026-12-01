@@ -1,6 +1,7 @@
 package com.binolus.mideaacmonitor.data
 
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
@@ -58,19 +59,29 @@ class ApiClient(
         return list
     }
 
-    private suspend fun requestRaw(method: String, path: String, body: String? = null): ApiCallResult<String> =
-        withContext(Dispatchers.IO) {
-            val candidates = orderedCandidates()
-            if (candidates.isEmpty()) error("Router URL is not configured")
+    private suspend fun requestRaw(
+        method: String,
+        path: String,
+        body: String? = null,
+        maxAttempts: Int = 2
+    ): ApiCallResult<String> = withContext(Dispatchers.IO) {
+        val candidates = orderedCandidates()
+        if (candidates.isEmpty()) error("Router URL is not configured")
 
-            var lastErr: Exception? = null
+        var lastErr: Exception? = null
+        val attempts = maxAttempts.coerceAtLeast(1)
+
+        for (attempt in 1..attempts) {
             for ((routeName, base) in candidates) {
                 try {
                     val conn = (URL(base + path).openConnection() as HttpURLConnection).apply {
                         requestMethod = method
                         connectTimeout = if (routeName == "LAN" && candidates.size > 1) 2200 else 5000
                         readTimeout = 8000
+                        useCaches = false
                         setRequestProperty("Accept", "application/json")
+                        // Prevent reusing dead keep-alive sockets after Android app backgrounding
+                        setRequestProperty("Connection", "close")
                         if (body != null) {
                             doOutput = true
                             setRequestProperty("Content-Type", "application/json; charset=utf-8")
@@ -88,7 +99,7 @@ class ApiClient(
                         if (code !in 200..299) {
                             val errMsg = runCatching { json.decodeFromString<ApiError>(text).error }
                                 .getOrNull()?.ifBlank { null } ?: "HTTP $code"
-                            // Server responded with application error; do not fall back to another route.
+                            // Server responded with application error; do not retry or fall back.
                             throw IllegalStateException(errMsg)
                         }
                         preferFallback = (routeName == "Tailscale")
@@ -102,46 +113,50 @@ class ApiClient(
                     lastErr = e
                 }
             }
-            throw (lastErr ?: RuntimeException("Connection failed"))
+            if (attempt < attempts) {
+                delay(350L)
+            }
         }
+        throw (lastErr ?: RuntimeException("Connection failed"))
+    }
 
     suspend fun getStatus(): ApiCallResult<StatusSnapshot> {
-        val res = requestRaw("GET", "/api/status")
+        val res = requestRaw("GET", "/api/status", maxAttempts = 2)
         return ApiCallResult(json.decodeFromString(res.data), res.route)
     }
 
     suspend fun getHistory(): ApiCallResult<HistoryResponse> {
-        val res = requestRaw("GET", "/api/history")
+        val res = requestRaw("GET", "/api/history", maxAttempts = 2)
         return ApiCallResult(json.decodeFromString(res.data), res.route)
     }
 
     suspend fun refresh(): ApiCallResult<StatusSnapshot> {
-        val res = requestRaw("POST", "/api/refresh", "{}")
+        val res = requestRaw("POST", "/api/refresh", "{}", maxAttempts = 2)
         return ApiCallResult(json.decodeFromString(res.data), res.route)
     }
 
     suspend fun sendControl(req: ControlRequest): ApiCallResult<StatusSnapshot> {
-        val res = requestRaw("POST", "/api/control", json.encodeToString(req))
+        val res = requestRaw("POST", "/api/control", json.encodeToString(req), maxAttempts = 1)
         return ApiCallResult(json.decodeFromString(res.data), res.route)
     }
 
     suspend fun toggleDisplay(): ApiCallResult<StatusSnapshot> {
-        val res = requestRaw("POST", "/api/display", "{}")
+        val res = requestRaw("POST", "/api/display", "{}", maxAttempts = 1)
         return ApiCallResult(json.decodeFromString(res.data), res.route)
     }
 
     suspend fun setTimer(minutes: Int): ApiCallResult<StatusSnapshot> {
-        val res = requestRaw("POST", "/api/timer", json.encodeToString(TimerRequest(minutes)))
+        val res = requestRaw("POST", "/api/timer", json.encodeToString(TimerRequest(minutes)), maxAttempts = 1)
         return ApiCallResult(json.decodeFromString(res.data), res.route)
     }
 
     suspend fun setAutomation(req: AutomationRequest): ApiCallResult<StatusSnapshot> {
-        val res = requestRaw("POST", "/api/automation", json.encodeToString(req))
+        val res = requestRaw("POST", "/api/automation", json.encodeToString(req), maxAttempts = 1)
         return ApiCallResult(json.decodeFromString(res.data), res.route)
     }
 
     suspend fun updateSettings(req: SettingsRequest): ApiCallResult<StatusSnapshot> {
-        val res = requestRaw("POST", "/api/settings", json.encodeToString(req))
+        val res = requestRaw("POST", "/api/settings", json.encodeToString(req), maxAttempts = 1)
         return ApiCallResult(json.decodeFromString(res.data), res.route)
     }
 }

@@ -27,6 +27,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.ChevronLeft
 import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.TipsAndUpdates
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
@@ -433,21 +434,17 @@ fun PowerTab(ui: UiState, vm: MainViewModel) {
             }
         }
 
-        // 4. SEMANTIC INVERTER DIAGNOSTICS CARD
+        // 4. COHESIVE INVERTER DIAGNOSTICS CARD (unified tonal surface, crisp semantic pill)
         val dg = status.diagnosis
         val dText = L10n.diagText(lang, dg.code, dg.title, dg.summary, dg.hint)
-        val cardTint = when (dg.tone) {
-            "warn" -> c.warnBg.copy(alpha = if (c.isDark) 0.5f else 0.65f)
-            "cool" -> c.accentTint.copy(alpha = if (c.isDark) 0.35f else 0.5f)
-            else -> c.surface
-        }
         val (badgeBg, badgeFg, badgeTxt) = when (dg.tone) {
             "warn" -> Triple(c.warnBg, c.warnInk, if (en) "Attention" else "Perhatian")
-            "cool" -> Triple(c.accent, c.accentInk, "Normal")
+            "cool" -> Triple(c.accentTint, c.accentTintInk, "Normal")
             else -> Triple(c.surfaceHigh, c.inkMuted, "Standby")
         }
+        val tipIconColor = if (dg.tone == "warn") c.thermal else c.accent
 
-        ExpressiveCard(containerColor = cardTint, cornerRadius = ExpressiveShape.Large, contentPadding = 18.dp) {
+        ExpressiveCard(containerColor = c.surface, cornerRadius = ExpressiveShape.Large, contentPadding = 18.dp) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -457,35 +454,53 @@ fun PowerTab(ui: UiState, vm: MainViewModel) {
                 StatusPill(badgeTxt, badgeBg, badgeFg)
             }
 
-            Text(dText.title, color = c.ink, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
-            Text(dText.summary, color = c.inkMuted, fontSize = 13.sp, lineHeight = 19.sp)
-            if (dText.hint.isNotBlank()) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(c.surfaceLowest.copy(alpha = 0.8f))
-                        .padding(12.dp)
-                ) {
-                    Text(
-                        text = (if (en) "Tip: " else "Saran: ") + dText.hint,
-                        color = c.accent,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold
-                    )
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(c.surfaceLow)
+                    .padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(dText.title, color = c.ink, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold)
+                Text(dText.summary, color = c.inkMuted, fontSize = 13.sp, lineHeight = 19.sp)
+                if (dText.hint.isNotBlank()) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(c.surfaceHigh)
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.Top
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.TipsAndUpdates,
+                            contentDescription = null,
+                            tint = tipIconColor,
+                            modifier = Modifier.padding(top = 1.dp).size(16.dp)
+                        )
+                        Text(
+                            text = (if (en) "Tip: " else "Saran: ") + dText.hint,
+                            color = c.ink,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            lineHeight = 17.sp
+                        )
+                    }
                 }
             }
 
             fun signed(v: Double) = (if (v > 0) "+" else "") + L10n.fmtNum(lang, v, 1) + " °C"
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                SensorBentoTile("T1 - Set", signed(dg.deltaTarget), c.ink, Modifier.weight(1f), c.surfaceLowest)
-                SensorBentoTile("T1 - T2", "${L10n.fmtNum(lang, dg.deltaCoil, 1)}° (${L10n.coilHealth(lang, dg.coilHealth)})", c.ink, Modifier.weight(1f), c.surfaceLowest)
+                SensorBentoTile("T1 - Set", signed(dg.deltaTarget), c.ink, Modifier.weight(1f), c.surfaceHigh)
+                SensorBentoTile("T1 - T2", "${L10n.fmtNum(lang, dg.deltaCoil, 1)}° (${L10n.coilHealth(lang, dg.coilHealth)})", c.ink, Modifier.weight(1f), c.surfaceHigh)
             }
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                SensorBentoTile("T3 - T4", signed(dg.deltaOutdoor), c.ink, Modifier.weight(1f), c.surfaceLowest)
+                SensorBentoTile("T3 - T4", signed(dg.deltaOutdoor), c.ink, Modifier.weight(1f), c.surfaceHigh)
                 val tLbl = L10n.trendLabel(lang, dg.trendLabel)
                 val trendTxt = if (dg.trendLabel == "Mengamati") tLbl else "$tLbl (${signed(dg.trendDelta10m)})"
-                SensorBentoTile(if (en) "10-Min Trend" else "Tren 10 Mnt", trendTxt, c.ink, Modifier.weight(1f), c.surfaceLowest)
+                SensorBentoTile(if (en) "10-Min Trend" else "Tren 10 Mnt", trendTxt, c.ink, Modifier.weight(1f), c.surfaceHigh)
             }
         }
     }

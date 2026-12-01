@@ -144,7 +144,11 @@ fun SettingsDialog(ui: UiState, vm: MainViewModel) {
                             ConnectedOption("English", lang == "en")
                         ),
                         compact = true
-                    ) { idx -> lang = if (idx == 1) "en" else "id" }
+                    ) { idx ->
+                        val nextLang = if (idx == 1) "en" else "id"
+                        lang = nextLang
+                        vm.updateAppearance(lang = nextLang)
+                    }
 
                     ExpressiveConnectedGroup(
                         options = listOf(
@@ -153,7 +157,11 @@ fun SettingsDialog(ui: UiState, vm: MainViewModel) {
                             ConnectedOption(if (en) "Dark" else "Gelap", themeMode == "dark")
                         ),
                         compact = true
-                    ) { idx -> themeMode = listOf("system", "light", "dark")[idx] }
+                    ) { idx ->
+                        val nextTheme = listOf("system", "light", "dark")[idx]
+                        themeMode = nextTheme
+                        vm.updateAppearance(themeMode = nextTheme)
+                    }
 
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                         Row(
@@ -161,7 +169,11 @@ fun SettingsDialog(ui: UiState, vm: MainViewModel) {
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(16.dp))
                                 .background(c.surfaceHigh)
-                                .clickable { dynamicColor = !dynamicColor }
+                                .clickable {
+                                    val nextDyn = !dynamicColor
+                                    dynamicColor = nextDyn
+                                    vm.updateAppearance(dynamicColor = nextDyn)
+                                }
                                 .padding(horizontal = 14.dp, vertical = 10.dp),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
@@ -186,7 +198,13 @@ fun SettingsDialog(ui: UiState, vm: MainViewModel) {
                                     )
                                 }
                             }
-                            Switch(checked = dynamicColor, onCheckedChange = { dynamicColor = it })
+                            Switch(
+                                checked = dynamicColor,
+                                onCheckedChange = {
+                                    dynamicColor = it
+                                    vm.updateAppearance(dynamicColor = it)
+                                }
+                            )
                         }
                     }
                 }
@@ -196,12 +214,16 @@ fun SettingsDialog(ui: UiState, vm: MainViewModel) {
                     Box(modifier = Modifier.padding(start = 6.dp, bottom = 6.dp)) {
                         SectionLabel(if (en) "Top Status Bar Metrics" else "Metrik Bar Status Atas")
                     }
+                    fun setStrip(next: com.binolus.mideaacmonitor.data.StripPrefs) {
+                        strip = next
+                        vm.updateAppearance(strip = next)
+                    }
                     val stripItems = listOf(
-                        Triple(if (en) "Room Temp (T1)" else "Suhu Ruang (T1)", strip.showT1) { v: Boolean -> strip = strip.copy(showT1 = v) },
-                        Triple(if (en) "Target Temp" else "Target Suhu", strip.showTarget) { v: Boolean -> strip = strip.copy(showTarget = v) },
-                        Triple(if (en) "Power (Watt)" else "Daya (Watt)", strip.showWatt) { v: Boolean -> strip = strip.copy(showWatt = v) },
-                        Triple(if (en) "Compressor (Hz)" else "Kompresor (Hz)", strip.showHz) { v: Boolean -> strip = strip.copy(showHz = v) },
-                        Triple(if (en) "Indoor Fan (RPM)" else "Kipas Indoor (RPM)", strip.showRpm) { v: Boolean -> strip = strip.copy(showRpm = v) }
+                        Triple(if (en) "Room Temp (T1)" else "Suhu Ruang (T1)", strip.showT1) { v: Boolean -> setStrip(strip.copy(showT1 = v)) },
+                        Triple(if (en) "Target Temp" else "Target Suhu", strip.showTarget) { v: Boolean -> setStrip(strip.copy(showTarget = v)) },
+                        Triple(if (en) "Power (Watt)" else "Daya (Watt)", strip.showWatt) { v: Boolean -> setStrip(strip.copy(showWatt = v)) },
+                        Triple(if (en) "Compressor (Hz)" else "Kompresor (Hz)", strip.showHz) { v: Boolean -> setStrip(strip.copy(showHz = v)) },
+                        Triple(if (en) "Indoor Fan (RPM)" else "Kipas Indoor (RPM)", strip.showRpm) { v: Boolean -> setStrip(strip.copy(showRpm = v)) }
                     )
                     stripItems.forEachIndexed { idx, (label, checked, onChange) ->
                         Row(

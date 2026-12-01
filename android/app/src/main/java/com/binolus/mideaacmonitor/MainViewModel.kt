@@ -14,6 +14,7 @@ import com.binolus.mideaacmonitor.data.StatusSnapshot
 import com.binolus.mideaacmonitor.data.StripPrefs
 import com.binolus.mideaacmonitor.i18n.L10n
 import com.binolus.mideaacmonitor.widget.AcWidgetProvider
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
@@ -52,6 +53,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private val api = ApiClient(initialPrefs.primaryUrl, initialPrefs.fallbackUrl)
 
     private val safeHandler = CoroutineExceptionHandler { _, throwable ->
+        if (throwable is CancellationException) return@CoroutineExceptionHandler
         _ui.update {
             it.copy(
                 isLoading = false,
@@ -71,32 +73,46 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     val ui: StateFlow<UiState> = _ui.asStateFlow()
 
     private var pollJob: Job? = null
+    private var isForeground = false
+    private var consecutiveFailures = 0
 
-    init {
-        if (initialPrefs.configured) {
+    fun onAppForeground() {
+        isForeground = true
+        consecutiveFailures = 0
+        if (_ui.value.prefs.configured) {
+            // Clear stale transient disconnect banner while reconnecting immediately
+            if (_ui.value.status != null) {
+                _ui.update { it.copy(errorMsg = null) }
+            }
             startPolling()
         }
+    }
+
+    fun onAppBackground() {
+        isForeground = false
+        pollJob?.cancel()
+        pollJob = null
     }
 
     fun startPolling() {
         pollJob?.cancel()
         pollJob = viewModelScope.launch(safeHandler) {
-            while (isActive) {
+            while (isActive && isForeground) {
                 if (_ui.value.prefs.configured) {
                     fetchAllInternal(silent = _ui.value.status != null)
                 }
-                delay(10_000L)
+                delay(if (consecutiveFailures == 1) 2_000L else 10_000L)
             }
         }
     }
 
     fun fetchAll(silent: Boolean = false) {
         viewModelScope.launch(safeHandler) {
-            fetchAllInternal(silent)
+            fetchAllInternal(silent, reportFirstFailure = !silent)
         }
     }
 
-    private suspend fun fetchAllInternal(silent: Boolean) {
+    private suspend fun fetchAllInternal(silent: Boolean, reportFirstFailure: Boolean = false) {
         if (!silent) _ui.update { it.copy(isLoading = it.status == null) }
         supervisorScope {
             val statusDef = async { runCatching { api.getStatus() } }
@@ -105,7 +121,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             val statusOutcome = statusDef.await()
             val histOutcome = histDef.await()
 
+            if (!isForeground && _ui.value.status != null) return@supervisorScope
+
             statusOutcome.onSuccess { statusRes ->
+                consecutiveFailures = 0
                 _ui.update { cur ->
                     cur.copy(
                         status = statusRes.data,
@@ -119,10 +138,14 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     AcWidgetProvider.pushState(getApplication(), statusRes.data, _ui.value.prefs)
                 }
             }.onFailure { err ->
+                if (err is CancellationException) return@onFailure
+                consecutiveFailures++
+                val hasCached = _ui.value.status != null
+                val shouldShowError = !hasCached || reportFirstFailure || consecutiveFailures >= 2
                 _ui.update { cur ->
                     cur.copy(
                         isLoading = false,
-                        errorMsg = err.message ?: "Connection failed"
+                        errorMsg = if (shouldShowError) (err.message ?: "Connection failed") else cur.errorMsg
                     )
                 }
             }
@@ -134,6 +157,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             _ui.update { it.copy(isBusy = true) }
             val res = runCatching { api.refresh() }
             res.onSuccess { st ->
+                consecutiveFailures = 0
                 val hist = runCatching { api.getHistory().data }.getOrNull()
                 val lang = _ui.value.prefs.lang
                 _ui.update { cur ->
@@ -161,12 +185,14 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             _ui.update { it.copy(isBusy = true) }
             runCatching { api.sendControl(req) }
                 .onSuccess { res ->
+                    consecutiveFailures = 0
                     val lang = _ui.value.prefs.lang
                     _ui.update {
                         it.copy(
                             status = res.data,
                             activeRoute = res.route,
                             isBusy = false,
+                            errorMsg = null,
                             toastMsg = if (L10n.isEn(lang)) toastEn else toastId
                         )
                     }
@@ -192,6 +218,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                             status = res.data,
                             activeRoute = res.route,
                             isBusy = false,
+                            errorMsg = null,
                             toastMsg = if (L10n.isEn(lang)) "LED display toggled" else "Status layar LED diubah"
                         )
                     }
@@ -214,7 +241,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     } else {
                         "$label ${if (on) "diaktifkan" else "dimatikan"}"
                     }
-                    _ui.update { it.copy(status = res.data, activeRoute = res.route, toastMsg = msg) }
+                    _ui.update { it.copy(status = res.data, activeRoute = res.route, errorMsg = null, toastMsg = msg) }
                 }
                 .onFailure { e ->
                     _ui.update { it.copy(toastMsg = "Error: ${e.message}") }
@@ -233,12 +260,33 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     } else {
                         if (L10n.isEn(lang)) "Auto-off timer cancelled" else "Timer mati dibatalkan"
                     }
-                    _ui.update { it.copy(status = res.data, activeRoute = res.route, toastMsg = msg) }
+                    _ui.update { it.copy(status = res.data, activeRoute = res.route, errorMsg = null, toastMsg = msg) }
                 }
                 .onFailure { e ->
                     _ui.update { it.copy(toastMsg = "Error: ${e.message}") }
                 }
         }
+    }
+
+    /**
+     * Apply visual/UI preferences immediately on tap so theme, dynamic color, language,
+     * and top status strip update live without needing to press Save first.
+     */
+    fun updateAppearance(
+        lang: String? = null,
+        themeMode: String? = null,
+        dynamicColor: Boolean? = null,
+        strip: StripPrefs? = null
+    ) {
+        val cur = _ui.value.prefs
+        val next = cur.copy(
+            lang = lang ?: cur.lang,
+            themeMode = themeMode ?: cur.themeMode,
+            dynamicColor = dynamicColor ?: cur.dynamicColor,
+            strip = strip ?: cur.strip
+        )
+        PrefsStore.save(getApplication(), next)
+        _ui.update { it.copy(prefs = next) }
     }
 
     fun saveSettings(
@@ -262,9 +310,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         )
         PrefsStore.save(getApplication(), updatedPrefs)
         api.updateUrls(updatedPrefs.primaryUrl, updatedPrefs.fallbackUrl)
+        consecutiveFailures = 0
         _ui.update { it.copy(prefs = updatedPrefs, showSettings = false, errorMsg = null) }
 
-        if (pollJob == null || pollJob?.isActive != true) {
+        if (isForeground && (pollJob == null || pollJob?.isActive != true)) {
             startPolling()
         }
 
@@ -284,10 +333,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                         AcWidgetProvider.pushState(getApplication(), res.data, updatedPrefs)
                     }
                 }.onFailure {
-                    fetchAllInternal(silent = false)
+                    fetchAllInternal(silent = false, reportFirstFailure = true)
                 }
             } else {
-                fetchAllInternal(silent = false)
+                fetchAllInternal(silent = false, reportFirstFailure = true)
                 _ui.update {
                     it.copy(toastMsg = if (L10n.isEn(lang)) "Settings saved" else "Pengaturan tersimpan")
                 }
