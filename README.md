@@ -162,7 +162,7 @@ GOOS=linux GOARCH=amd64 CGO_ENABLED=0 \
 | `/api/display` | `POST` | Toggle indoor unit LED display |
 | `/api/timer` | `POST` | Set or cancel router-managed auto-off timer |
 | `/api/automation` | `POST` | Toggle `anti_bego` and `anti_overcool` automations |
-| `/api/follow-me` | `POST` | Push external room sensor temperature (`enabled: true, temp`) or revert to AC sensor |
+| `/api/follow-me` | `POST` | Push external room sensor temperature (`enabled: true, temp`, optional `humidity`) or revert to AC sensor |
 | `/api/settings` | `POST` | Update electricity tariff (`tariff_idr`) and unit beep setting (`beep_on`) |
 | `/api/refresh` | `POST` | Force an immediate poll from the AC unit |
 
@@ -170,7 +170,7 @@ GOOS=linux GOARCH=amd64 CGO_ENABLED=0 \
 
 ## Roadmap
 
-- [ ] **External Room Sensor Bridge (ESP32 + Xiaomi Mijia 2 BLE)**: wirelessly read accurate bedside temperature (`0.1 °C`) and humidity (`%RH`) and feed it automatically into `/api/follow-me`.
+- [x] **External Room Sensor Bridge (ESP32 + Xiaomi Mijia 2 BLE)**: wirelessly read accurate bedside temperature (`0.1 °C`) and humidity (`%RH`) and feed it automatically into `/api/follow-me`.
 - [ ] **Multi-Unit AC Support**: monitor and control multiple Midea ACs from a single dashboard.
 - [ ] **CSV Export**: export daily `kWh` and cost logs.
 

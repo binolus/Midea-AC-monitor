@@ -789,6 +789,13 @@ select:disabled {
   background: var(--surface-high);
 }
 
+.fm-hum {
+  margin: 6px 0 0;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--accent);
+}
+
 /* Power & Cost Hero */
 .meta-chip {
   font-size: 0.78rem;

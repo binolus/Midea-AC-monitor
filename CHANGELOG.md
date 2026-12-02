@@ -4,6 +4,16 @@ All notable changes to **Midea AC Monitor** are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+- **External sensor humidity**: `POST /api/follow-me` accepts optional `humidity` (`0` to `100` %RH). The daemon keeps the last reading with a timestamp and exposes `follow_me_temp`, `follow_me_humidity`, and `follow_me_updated_at` in `/api/status`.
+- **PWA Follow Me card**: shows sensor humidity when Follow Me is active and the reading is under 5 minutes old, and hides it when off or stale.
+- **ROADMAP.md**: added to track the completed external room sensor bridge.
+
+### Changed
+- **ESP32 bridge**: sends the measured humidity alongside temperature in every Follow Me POST.
+
 ## [0.2.2] - 2026-12-01
 
 ### Fixed

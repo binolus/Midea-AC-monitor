@@ -99,6 +99,7 @@
       fm_full_off: "Sensor AC (Plafon)",
       fm_desc_on: "Mode Follow Me AKTIF. Suhu T1 dibaca dari sensor remote/eksternal, bukan dari unit AC di plafon.",
       fm_desc_off: "Mode Follow Me mati. Suhu T1 dibaca dari sensor bawaan unit indoor di plafon.",
+      fm_hum: "Kelembapan sensor: {hum} %RH",
       power_title: "Daya dan Biaya Listrik",
       watt_est_lbl: "Estimasi Daya Saat Ini",
       per_hour: "/ jam",
@@ -299,6 +300,7 @@
       fm_full_off: "AC Sensor (Ceiling)",
       fm_desc_on: "Follow Me mode ACTIVE. T1 is read from the remote/external sensor instead of the ceiling indoor unit.",
       fm_desc_off: "Follow Me is off. T1 is read from the built-in indoor unit ceiling sensor.",
+      fm_hum: "Sensor humidity: {hum} %RH",
       power_title: "Power & Electricity Cost",
       watt_est_lbl: "Estimated Current Power",
       per_hour: "/ hr",
@@ -657,7 +659,7 @@
     });
   }
 
-  function updateFollowMeBadges(isFollowMe) {
+  function updateFollowMeBadges(isFollowMe, sensor) {
     const shortLabel = isFollowMe ? tr("fm_short_on") : tr("fm_short_off");
     const fullLabel = isFollowMe ? tr("fm_full_on") : tr("fm_full_off");
 
@@ -670,6 +672,14 @@
     const cardDesc = $("fm-card-desc");
     if (cardDesc) {
       cardDesc.textContent = isFollowMe ? tr("fm_desc_on") : tr("fm_desc_off");
+    }
+
+    const humEl = $("fm-card-hum");
+    if (humEl) {
+      const age = Date.now() / 1000 - Number((sensor && sensor.updated_at) || 0);
+      const humidity = age >= 0 && age < 300 ? Number((sensor && sensor.humidity) || 0) : 0;
+      humEl.hidden = !(isFollowMe && humidity > 0);
+      if (!humEl.hidden) humEl.textContent = tr("fm_hum", { hum: humidity.toFixed(1) });
     }
 
     const sensorSub = $("s-indoor-src");
@@ -711,7 +721,10 @@
     $("q-hz").textContent = hz + " Hz";
     $("q-rpm").textContent = rpm + " RPM";
 
-    updateFollowMeBadges(Boolean(st.follow_me));
+    updateFollowMeBadges(Boolean(st.follow_me), {
+      humidity: data.follow_me_humidity,
+      updated_at: data.follow_me_updated_at,
+    });
 
     // Remote panel
     $("hero-indoor").textContent = fmtNum(st.indoor_temp, 1) + " °C";

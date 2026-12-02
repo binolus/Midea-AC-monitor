@@ -16,17 +16,17 @@ var wibLoc = time.FixedZone("WIB", 7*3600)
 
 // Sample is a single in-memory telemetry point for the live chart.
 type Sample struct {
-	TS             int64    `json:"ts"`
-	Power          bool     `json:"power"`
-	IndoorTemp     float64  `json:"indoor_temp"`
-	OutdoorTemp    float64  `json:"outdoor_temp"`
-	TargetTemp     float64  `json:"target_temp"`
-	IndoorCoilTemp float64  `json:"indoor_coil_temp"`
-	OutdoorCoilTemp float64 `json:"outdoor_coil_temp"`
-	CompressorFreq int      `json:"compressor_freq"`
-	IndoorFanRPM   int      `json:"indoor_fan_rpm"`
-	TotalEnergyKWh float64  `json:"total_energy_kwh"`
-	EstimatedWatt  *float64 `json:"estimated_watt"`
+	TS              int64    `json:"ts"`
+	Power           bool     `json:"power"`
+	IndoorTemp      float64  `json:"indoor_temp"`
+	OutdoorTemp     float64  `json:"outdoor_temp"`
+	TargetTemp      float64  `json:"target_temp"`
+	IndoorCoilTemp  float64  `json:"indoor_coil_temp"`
+	OutdoorCoilTemp float64  `json:"outdoor_coil_temp"`
+	CompressorFreq  int      `json:"compressor_freq"`
+	IndoorFanRPM    int      `json:"indoor_fan_rpm"`
+	TotalEnergyKWh  float64  `json:"total_energy_kwh"`
+	EstimatedWatt   *float64 `json:"estimated_watt"`
 }
 
 // DayRecord tracks energy per calendar day (WIB) persisted to disk.
@@ -44,44 +44,48 @@ type persistedHistory struct {
 
 // Diagnosis explains real-time inverter/thermostat behavior from live sensors and recent trend.
 type Diagnosis struct {
-	Code            string  `json:"code"`             // "standby" | "fan_only" | "cutoff" | "overcool" | "throttled" | "heavy_cool" | "cooling" | "holding" | "coil_weak"
-	Tone            string  `json:"tone"`             // "neutral" | "cool" | "warn"
-	Title           string  `json:"title"`
-	Summary         string  `json:"summary"`
-	Hint            string  `json:"hint"`
-	DeltaTarget     float64 `json:"delta_target"`     // T1 - Target
-	DeltaCoil       float64 `json:"delta_coil"`       // T1 - T2
-	DeltaOutdoor    float64 `json:"delta_outdoor"`    // T3 - T4
-	TrendLabel      string  `json:"trend_label"`      // "Turun" | "Naik" | "Stabil" | "Mengamati"
-	TrendDelta10m   float64 `json:"trend_delta_10m"`
-	CoilHealth      string  `json:"coil_health"`      // "Normal" | "Lemah" | "Standby"
+	Code          string  `json:"code"` // "standby" | "fan_only" | "cutoff" | "overcool" | "throttled" | "heavy_cool" | "cooling" | "holding" | "coil_weak"
+	Tone          string  `json:"tone"` // "neutral" | "cool" | "warn"
+	Title         string  `json:"title"`
+	Summary       string  `json:"summary"`
+	Hint          string  `json:"hint"`
+	DeltaTarget   float64 `json:"delta_target"`  // T1 - Target
+	DeltaCoil     float64 `json:"delta_coil"`    // T1 - T2
+	DeltaOutdoor  float64 `json:"delta_outdoor"` // T3 - T4
+	TrendLabel    string  `json:"trend_label"`   // "Turun" | "Naik" | "Stabil" | "Mengamati"
+	TrendDelta10m float64 `json:"trend_delta_10m"`
+	CoilHealth    string  `json:"coil_health"` // "Normal" | "Lemah" | "Standby"
 }
 
 // StatusSnapshot is returned by GET /api/status.
 type StatusSnapshot struct {
-	Online            bool          `json:"online"`
-	LastError         string        `json:"last_error"`
-	LastUpdated       int64         `json:"last_updated"`
-	State             midea.ACState `json:"state"`
-	EstimatedWatt     *float64      `json:"estimated_watt"`
-	CostPerHourIDR    *float64      `json:"cost_per_hour_idr"`
-	WattSource        string        `json:"watt_source"` // "direct" | "delta" | "standby" | "measuring"
-	WattUpdatedAt     int64         `json:"watt_updated_at"`
-	WattWaitSec       int           `json:"watt_wait_sec"`
-	TodayKWh          float64       `json:"today_kwh"`
-	TodayCostIDR      float64       `json:"today_cost_idr"`
-	MonthKWh          float64       `json:"month_kwh"`
-	MonthCostIDR      float64       `json:"month_cost_idr"`
-	TariffIDR         float64       `json:"tariff_idr"`
-	BeepOn            bool          `json:"beep_on"`
-	DeviceName        string        `json:"device_name"`
-	DeviceIP          string        `json:"device_ip"`
-	DeviceSN          string        `json:"device_sn"`
-	SampleCount       int           `json:"sample_count"`
+	Online            bool             `json:"online"`
+	LastError         string           `json:"last_error"`
+	LastUpdated       int64            `json:"last_updated"`
+	State             midea.ACState    `json:"state"`
+	EstimatedWatt     *float64         `json:"estimated_watt"`
+	CostPerHourIDR    *float64         `json:"cost_per_hour_idr"`
+	WattSource        string           `json:"watt_source"` // "direct" | "delta" | "standby" | "measuring"
+	WattUpdatedAt     int64            `json:"watt_updated_at"`
+	WattWaitSec       int              `json:"watt_wait_sec"`
+	TodayKWh          float64          `json:"today_kwh"`
+	TodayCostIDR      float64          `json:"today_cost_idr"`
+	MonthKWh          float64          `json:"month_kwh"`
+	MonthCostIDR      float64          `json:"month_cost_idr"`
+	TariffIDR         float64          `json:"tariff_idr"`
+	BeepOn            bool             `json:"beep_on"`
+	DeviceName        string           `json:"device_name"`
+	DeviceIP          string           `json:"device_ip"`
+	DeviceSN          string           `json:"device_sn"`
+	SampleCount       int              `json:"sample_count"`
 	TimerOffAt        int64            `json:"timer_off_at"`
 	TimerRemainingSec int64            `json:"timer_remaining_sec"`
 	Automation        AutomationStatus `json:"automation"`
 	Diagnosis         Diagnosis        `json:"diagnosis"`
+
+	FollowMeTemp      float64 `json:"follow_me_temp"`
+	FollowMeHumidity  float64 `json:"follow_me_humidity"`
+	FollowMeUpdatedAt int64   `json:"follow_me_updated_at"`
 }
 
 // AutomationStatus reports router-side Anti-Bego & Anti-Overcool toggle states and active overrides.
@@ -96,10 +100,10 @@ type AutomationStatus struct {
 
 // HistoryResponse is returned by GET /api/history.
 type HistoryResponse struct {
-	Live        []Sample    `json:"live"`
-	TodayHours  [24]float64 `json:"today_hours"`
-	Daily       []DayRecord `json:"daily"`
-	TariffIDR   float64     `json:"tariff_idr"`
+	Live       []Sample    `json:"live"`
+	TodayHours [24]float64 `json:"today_hours"`
+	Daily      []DayRecord `json:"daily"`
+	TariffIDR  float64     `json:"tariff_idr"`
 }
 
 type ramCache struct {
@@ -136,10 +140,10 @@ type Store struct {
 	lastWattTime  time.Time
 	wattSource    string
 
-	timerOffAt    int64
-	samples       []Sample
-	days          map[string]*DayRecord
-	dirty         bool
+	timerOffAt       int64
+	samples          []Sample
+	days             map[string]*DayRecord
+	dirty            bool
 	samplesSinceSave int
 }
 

@@ -162,7 +162,7 @@ GOOS=linux GOARCH=amd64 CGO_ENABLED=0 \
 | `/api/display` | `POST` | Toggle lampu layar LED unit indoor |
 | `/api/timer` | `POST` | Atur atau batalkan timer mati otomatis di router |
 | `/api/automation` | `POST` | Aktifkan/matikan `anti_bego` dan `anti_overcool` |
-| `/api/follow-me` | `POST` | Kirim suhu sensor eksternal (`enabled: true, temp`) atau kembalikan ke sensor AC |
+| `/api/follow-me` | `POST` | Kirim suhu sensor eksternal (`enabled: true, temp`, opsional `humidity`) atau kembalikan ke sensor AC |
 | `/api/settings` | `POST` | Ubah tarif PLN (`tariff_idr`) dan suara beep unit (`beep_on`) |
 | `/api/refresh` | `POST` | Paksa pembacaan ulang langsung ke unit AC |
 
@@ -170,7 +170,7 @@ GOOS=linux GOARCH=amd64 CGO_ENABLED=0 \
 
 ## Roadmap
 
-- [ ] **Bridge Sensor Kamar Eksternal (ESP32 + Xiaomi Mijia 2 BLE)**: baca suhu ruang akurat (`0,1 °C`) & kelembapan (`%RH`) di dekat kasur secara nirkabel, lalu umpankan otomatis ke `/api/follow-me`.
+- [x] **Bridge Sensor Kamar Eksternal (ESP32 + Xiaomi Mijia 2 BLE)**: baca suhu ruang akurat (`0,1 °C`) & kelembapan (`%RH`) di dekat kasur secara nirkabel, lalu umpankan otomatis ke `/api/follow-me`.
 - [ ] **Dukungan Multi-Unit AC**: kelola lebih dari satu unit AC Midea dalam satu dasbor.
 - [ ] **Ekspor CSV Riwayat Harian**: unduh catatan pemakaian `kWh` dan biaya bulanan.
 
