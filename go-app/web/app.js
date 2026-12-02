@@ -679,6 +679,14 @@
     });
   }
 
+  function displayRoomTemp(data) {
+    const st = data.state || {};
+    const raw = Number(data.follow_me_temp || 0);
+    const age = Date.now() / 1000 - Number((data.follow_me_updated_at || 0));
+    const useSensor = Boolean(st.follow_me) && raw >= 5 && raw <= 45 && age >= 0 && age < 300 && data.follow_me_sensor_online !== false;
+    return useSensor ? raw : Number(st.indoor_temp || 0);
+  }
+
   function updateFollowMeBadges(isFollowMe, sensor) {
     const shortLabel = isFollowMe ? tr("fm_short_on") : tr("fm_short_off");
     const fullLabel = isFollowMe ? tr("fm_full_on") : tr("fm_full_off");
@@ -752,11 +760,12 @@
     }
 
     const st = data.state || {};
+    const roomTemp = displayRoomTemp(data);
     const hz = Number(st.compressor_freq || 0);
     const rpm = Number(st.indoor_fan_rpm || 0);
 
     // Quick summary strip (5 items, toggleable in Settings)
-    $("q-t1").textContent = fmtNum(st.indoor_temp, 1) + " °C";
+    $("q-t1").textContent = fmtNum(roomTemp, 1) + " °C";
     $("q-target").textContent = fmtNum(st.target_temp, 1) + " °C";
     $("q-watt").textContent = data.estimated_watt !== null && data.estimated_watt !== undefined
       ? Math.round(data.estimated_watt).toLocaleString(I18N[lang].locale) + " W"
@@ -773,7 +782,7 @@
     });
 
     // Remote panel
-    $("hero-indoor").textContent = fmtNum(st.indoor_temp, 1) + " °C";
+    $("hero-indoor").textContent = fmtNum(roomTemp, 1) + " °C";
 
     const tempInput = $("target-temp-input");
     if (tempInput && document.activeElement !== tempInput) {
@@ -875,7 +884,7 @@
     }
 
     // 6-sensor strip
-    $("s-indoor").textContent = fmtNum(st.indoor_temp, 1) + " °C";
+    $("s-indoor").textContent = fmtNum(roomTemp, 1) + " °C";
     $("s-evap").textContent = fmtNum(st.indoor_coil_temp, 1) + " °C";
     $("s-cond").textContent = fmtNum(st.outdoor_coil_temp, 1) + " °C";
     $("s-outdoor").textContent = fmtNum(st.outdoor_temp, 1) + " °C";
