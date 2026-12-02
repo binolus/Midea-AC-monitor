@@ -37,6 +37,7 @@
 }
 
 html[data-theme="dark"] {
+  color-scheme: dark;
   --bg: #0E1417;
   --surface-lowest: #090F12;
   --surface-low: #161D20;
@@ -1445,6 +1446,8 @@ select:disabled {
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
   touch-action: pan-x pan-y pinch-zoom;
+  scrollbar-color: var(--surface-highest) transparent;
+  scrollbar-width: thin;
 }
 
 .chart-scroll.is-zoom-1 {
@@ -1800,8 +1803,25 @@ select:disabled {
     align-items: center;
     justify-content: center;
     gap: 2px;
-    padding: 7px 6px;
+    padding: 7px 4px;
     text-align: center;
+    min-width: 0;
+    overflow: hidden;
+  }
+
+  .quick-label {
+    font-size: 0.62rem;
+    letter-spacing: 0.02em;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .setpoint-caption {
+    font-size: 0.68rem;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
   }
 
   .quick-item .sensor-src-badge {

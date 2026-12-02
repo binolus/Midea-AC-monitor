@@ -1540,7 +1540,11 @@
       renderChart();
       const scrollEl = $("chart-scroll");
       if (scrollEl && chartZoom > 1) {
-        scrollEl.scrollLeft = scrollEl.scrollWidth;
+        if (activeTab === "daily" && (currentHistory?.daily?.length || 0) <= 7) {
+          scrollEl.scrollLeft = 0;
+        } else {
+          scrollEl.scrollLeft = scrollEl.scrollWidth;
+        }
       }
     });
   });
