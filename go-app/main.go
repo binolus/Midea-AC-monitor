@@ -64,11 +64,14 @@ type App struct {
 	store   *store.Store
 	auto    autoRuntime
 
-	sensorMu          sync.RWMutex
-	followMeTemp      float64
-	followMeHumidity  float64
-	followMeAt        int64
-	followMeManualOff bool
+	sensorMu             sync.RWMutex
+	followMeTemp         float64
+	followMeHumidity     float64
+	followMeAt           int64
+	followMeManualOff    bool
+	followMeSensorOnline bool
+	followMeBattery      float64
+	followMeSeenAgo      int64
 }
 
 func loadConfig(path string) (Config, error) {
@@ -141,6 +144,10 @@ func (a *App) snapshot() store.StatusSnapshot {
 	snap.FollowMeHumidity = a.followMeHumidity
 	snap.FollowMeUpdatedAt = a.followMeAt
 	snap.FollowMeManualOff = a.followMeManualOff
+	snap.FollowMeSensorOnline = a.followMeSensorOnline
+	snap.FollowMeBattery = a.followMeBattery
+	snap.FollowMeSeenAgo = a.followMeSeenAgo
+	snap.FollowMeEspOnline = a.followMeAt > 0 && time.Now().Unix()-a.followMeAt < 180
 	a.sensorMu.RUnlock()
 
 	a.auto.mu.Lock()
@@ -513,17 +520,44 @@ func (a *App) handleAutomation(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, a.snapshot())
 }
 
+type followMeBody struct {
+	Enabled      *bool    `json:"enabled,omitempty"`
+	Temp         *float64 `json:"temp,omitempty"`
+	Humidity     *float64 `json:"humidity,omitempty"`
+	Manual       *bool    `json:"manual,omitempty"`
+	SensorOnline *bool    `json:"sensor_online,omitempty"`
+	Battery      *float64 `json:"battery,omitempty"`
+	SeenAgo      *int64   `json:"seen_seconds_ago,omitempty"`
+}
+
+func (a *App) recordFollowMeTelemetry(body followMeBody, withTemp bool) {
+	a.sensorMu.Lock()
+	defer a.sensorMu.Unlock()
+	a.followMeAt = time.Now().Unix()
+	a.followMeSensorOnline = body.SensorOnline != nil && *body.SensorOnline
+	a.followMeBattery = 0
+	if body.Battery != nil {
+		a.followMeBattery = *body.Battery
+	}
+	a.followMeSeenAgo = 0
+	if body.SeenAgo != nil {
+		a.followMeSeenAgo = *body.SeenAgo
+	}
+	if withTemp {
+		a.followMeTemp = *body.Temp
+		a.followMeHumidity = 0
+		if body.Humidity != nil {
+			a.followMeHumidity = *body.Humidity
+		}
+	}
+}
+
 func (a *App) handleFollowMe(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
 		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
 		return
 	}
-	var body struct {
-		Enabled  *bool    `json:"enabled,omitempty"`
-		Temp     *float64 `json:"temp,omitempty"`
-		Humidity *float64 `json:"humidity,omitempty"`
-		Manual   *bool    `json:"manual,omitempty"`
-	}
+	var body followMeBody
 	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "format follow-me tidak valid"})
 		return
@@ -540,16 +574,19 @@ func (a *App) handleFollowMe(w http.ResponseWriter, r *http.Request) {
 		}
 		a.store.RecordState(updated, time.Now())
 		a.sensorMu.Lock()
-		a.followMeTemp = 0
-		a.followMeHumidity = 0
-		a.followMeAt = 0
 		a.followMeManualOff = true
 		a.sensorMu.Unlock()
 		writeJSON(w, http.StatusOK, a.snapshot())
 		return
 	}
 
-	if body.Temp == nil || *body.Temp < 5 || *body.Temp > 45 {
+	if body.Temp == nil {
+		a.recordFollowMeTelemetry(body, false)
+		writeJSON(w, http.StatusOK, a.snapshot())
+		return
+	}
+
+	if *body.Temp < 5 || *body.Temp > 45 {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "suhu temp harus antara 5 sampai 45 derajat C"})
 		return
 	}
@@ -566,14 +603,7 @@ func (a *App) handleFollowMe(w http.ResponseWriter, r *http.Request) {
 	manualOff := a.followMeManualOff
 	a.sensorMu.Unlock()
 	if manualOff {
-		a.sensorMu.Lock()
-		a.followMeTemp = *body.Temp
-		a.followMeHumidity = 0
-		if body.Humidity != nil {
-			a.followMeHumidity = *body.Humidity
-		}
-		a.followMeAt = time.Now().Unix()
-		a.sensorMu.Unlock()
+		a.recordFollowMeTelemetry(body, true)
 		writeJSON(w, http.StatusOK, a.snapshot())
 		return
 	}
@@ -592,14 +622,7 @@ func (a *App) handleFollowMe(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	a.store.RecordState(updated, time.Now())
-	a.sensorMu.Lock()
-	a.followMeTemp = *body.Temp
-	a.followMeHumidity = 0
-	if body.Humidity != nil {
-		a.followMeHumidity = *body.Humidity
-	}
-	a.followMeAt = time.Now().Unix()
-	a.sensorMu.Unlock()
+	a.recordFollowMeTelemetry(body, true)
 	writeJSON(w, http.StatusOK, a.snapshot())
 }
 

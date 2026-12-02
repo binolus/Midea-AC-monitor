@@ -83,10 +83,14 @@ type StatusSnapshot struct {
 	Automation        AutomationStatus `json:"automation"`
 	Diagnosis         Diagnosis        `json:"diagnosis"`
 
-	FollowMeTemp      float64 `json:"follow_me_temp"`
-	FollowMeHumidity  float64 `json:"follow_me_humidity"`
-	FollowMeUpdatedAt int64   `json:"follow_me_updated_at"`
-	FollowMeManualOff bool    `json:"follow_me_manual_off"`
+	FollowMeTemp         float64 `json:"follow_me_temp"`
+	FollowMeHumidity     float64 `json:"follow_me_humidity"`
+	FollowMeUpdatedAt    int64   `json:"follow_me_updated_at"`
+	FollowMeManualOff    bool    `json:"follow_me_manual_off"`
+	FollowMeEspOnline    bool    `json:"follow_me_esp_online"`
+	FollowMeSensorOnline bool    `json:"follow_me_sensor_online"`
+	FollowMeBattery      float64 `json:"follow_me_battery"`
+	FollowMeSeenAgo      int64   `json:"follow_me_seen_ago_sec"`
 }
 
 // AutomationStatus reports router-side Anti-Bego & Anti-Overcool toggle states and active overrides.

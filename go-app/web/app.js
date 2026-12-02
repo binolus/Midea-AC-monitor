@@ -105,6 +105,11 @@
       toast_fm_on: "Follow Me aktif",
       toast_fm_off: "Follow Me mati",
       err_fm_no_temp: "Suhu sensor belum tersedia",
+      fm_esp_on: "ESP32: Online",
+      fm_esp_off: "ESP32: Offline",
+      fm_sensor_on: "Xiaomi: Terhubung",
+      fm_sensor_off: "Xiaomi: Terputus",
+      fm_battery: "Baterai {pct} %",
       power_title: "Daya dan Biaya Listrik",
       watt_est_lbl: "Estimasi Daya Saat Ini",
       per_hour: "/ jam",
@@ -311,6 +316,11 @@
       toast_fm_on: "Follow Me on",
       toast_fm_off: "Follow Me off",
       err_fm_no_temp: "Sensor temperature not available yet",
+      fm_esp_on: "ESP32: Online",
+      fm_esp_off: "ESP32: Offline",
+      fm_sensor_on: "Xiaomi: Connected",
+      fm_sensor_off: "Xiaomi: Disconnected",
+      fm_battery: "Battery {pct} %",
       power_title: "Power & Electricity Cost",
       watt_est_lbl: "Estimated Current Power",
       per_hour: "/ hr",
@@ -692,6 +702,23 @@
       if (!humEl.hidden) humEl.textContent = tr("fm_hum", { hum: humidity.toFixed(1) });
     }
 
+    const espEl = $("fm-esp-status");
+    if (espEl && sensor) {
+      const online = Boolean(sensor.esp_online);
+      espEl.textContent = tr(online ? "fm_esp_on" : "fm_esp_off");
+      espEl.classList.toggle("is-online", online);
+    }
+
+    const sensorEl = $("fm-sensor-status");
+    if (sensorEl && sensor) {
+      const online = Boolean(sensor.sensor_online);
+      let text = tr(online ? "fm_sensor_on" : "fm_sensor_off");
+      const pct = Number(sensor.battery || 0);
+      if (online && pct > 0) text += " · " + tr("fm_battery", { pct: Math.round(pct) });
+      sensorEl.textContent = text;
+      sensorEl.classList.toggle("is-online", online);
+    }
+
     const fmBtn = $("btn-followme");
     if (fmBtn) {
       fmBtn.textContent = isFollowMe ? tr("fm_btn_on") : tr("fm_btn_off");
@@ -740,6 +767,9 @@
     updateFollowMeBadges(Boolean(st.follow_me), {
       humidity: data.follow_me_humidity,
       updated_at: data.follow_me_updated_at,
+      esp_online: data.follow_me_esp_online,
+      sensor_online: data.follow_me_sensor_online,
+      battery: data.follow_me_battery,
     });
 
     // Remote panel

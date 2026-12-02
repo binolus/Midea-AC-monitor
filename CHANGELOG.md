@@ -7,6 +7,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ## [Unreleased]
 
 ### Added
+- **ESP32 and Xiaomi sensor status in the PWA**: the Follow Me card reports whether the ESP32 bridge is online (last POST under 3 minutes) and whether the Xiaomi sensor is connected, with battery level.
 - **Follow Me toggle in the PWA**: one button turns Follow Me on and off. Manual off stays off even while the ESP32 keeps posting sensor readings, until the button is used again.
 - **External sensor humidity**: `POST /api/follow-me` accepts optional `humidity` (`0` to `100` %RH). The daemon keeps the last reading with a timestamp and exposes `follow_me_temp`, `follow_me_humidity`, and `follow_me_updated_at` in `/api/status`.
 - **PWA Follow Me card**: shows sensor humidity when Follow Me is active and the reading is under 5 minutes old, and hides it when off or stale.

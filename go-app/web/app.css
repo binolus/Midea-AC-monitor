@@ -801,6 +801,35 @@ select:disabled {
   margin-top: 12px;
 }
 
+.fm-status-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  margin-top: 10px;
+}
+
+.fm-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--ink-muted);
+}
+
+.fm-status::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--err-border);
+  flex: none;
+}
+
+.fm-status.is-online::before {
+  background: var(--power-on);
+}
+
 /* Power & Cost Hero */
 .meta-chip {
   font-size: 0.78rem;
