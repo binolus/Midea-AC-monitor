@@ -796,6 +796,11 @@ select:disabled {
   color: var(--accent);
 }
 
+.fm-toggle {
+  width: 100%;
+  margin-top: 12px;
+}
+
 /* Power & Cost Hero */
 .meta-chip {
   font-size: 0.78rem;

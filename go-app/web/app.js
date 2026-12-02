@@ -100,6 +100,11 @@
       fm_desc_on: "Mode Follow Me AKTIF. Suhu T1 dibaca dari sensor remote/eksternal, bukan dari unit AC di plafon.",
       fm_desc_off: "Mode Follow Me mati. Suhu T1 dibaca dari sensor bawaan unit indoor di plafon.",
       fm_hum: "Kelembapan sensor: {hum} %RH",
+      fm_btn_on: "Matikan Follow Me",
+      fm_btn_off: "Aktifkan Follow Me",
+      toast_fm_on: "Follow Me aktif",
+      toast_fm_off: "Follow Me mati",
+      err_fm_no_temp: "Suhu sensor belum tersedia",
       power_title: "Daya dan Biaya Listrik",
       watt_est_lbl: "Estimasi Daya Saat Ini",
       per_hour: "/ jam",
@@ -301,6 +306,11 @@
       fm_desc_on: "Follow Me mode ACTIVE. T1 is read from the remote/external sensor instead of the ceiling indoor unit.",
       fm_desc_off: "Follow Me is off. T1 is read from the built-in indoor unit ceiling sensor.",
       fm_hum: "Sensor humidity: {hum} %RH",
+      fm_btn_on: "Turn Follow Me off",
+      fm_btn_off: "Turn Follow Me on",
+      toast_fm_on: "Follow Me on",
+      toast_fm_off: "Follow Me off",
+      err_fm_no_temp: "Sensor temperature not available yet",
       power_title: "Power & Electricity Cost",
       watt_est_lbl: "Estimated Current Power",
       per_hour: "/ hr",
@@ -680,6 +690,12 @@
       const humidity = age >= 0 && age < 300 ? Number((sensor && sensor.humidity) || 0) : 0;
       humEl.hidden = !(isFollowMe && humidity > 0);
       if (!humEl.hidden) humEl.textContent = tr("fm_hum", { hum: humidity.toFixed(1) });
+    }
+
+    const fmBtn = $("btn-followme");
+    if (fmBtn) {
+      fmBtn.textContent = isFollowMe ? tr("fm_btn_on") : tr("fm_btn_off");
+      fmBtn.setAttribute("aria-pressed", String(Boolean(isFollowMe)));
     }
 
     const sensorSub = $("s-indoor-src");
@@ -1769,6 +1785,45 @@
 
   $("btn-anti-bego").addEventListener("click", () => toggleAutomation("anti_bego"));
   $("btn-anti-overcool").addEventListener("click", () => toggleAutomation("anti_overcool"));
+
+  function followMeSourceTemp() {
+    const now = Date.now() / 1000;
+    const fresh = currentStatus.follow_me_temp > 0 && now - (currentStatus.follow_me_updated_at || 0) < 300;
+    const raw = fresh ? currentStatus.follow_me_temp : currentStatus.state.indoor_temp;
+    const t = Number(raw);
+    if (!Number.isFinite(t) || t < 5 || t > 45) return null;
+    return Math.round(t * 10) / 10;
+  }
+
+  $("btn-followme").addEventListener("click", async () => {
+    if (busy || !currentStatus) return;
+    const next = !Boolean(currentStatus.state.follow_me);
+    let payload = { enabled: false };
+    if (next) {
+      const temp = followMeSourceTemp();
+      if (temp === null) {
+        showToast(tr("err_fm_no_temp"));
+        return;
+      }
+      payload = { enabled: true, temp, manual: true };
+    }
+    setControlsDisabled(true);
+    try {
+      const res = await fetch("/api/follow-me", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || tr("err_cmd"));
+      renderStatus(data);
+      showToast(tr(next ? "toast_fm_on" : "toast_fm_off"));
+    } catch (err) {
+      showToast("Error: " + err.message);
+    } finally {
+      setControlsDisabled(false);
+    }
+  });
 
   // Auto-off timer buttons
   async function setAutoOffTimer(minutes) {
