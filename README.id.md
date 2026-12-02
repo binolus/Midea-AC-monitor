@@ -178,7 +178,7 @@ GOOS=linux GOARCH=amd64 CGO_ENABLED=0 \
 
 ## Dibuat Dengan
 
-Dikembangkan dan diuji langsung pada perangkat nyata (router OpenWrt MT7621 + AC Inverter Midea) dengan bantuan **Antigravity**.
+Dibangun dengan **Antigravity Desktop App** di Windows dan diuji langsung pada perangkat nyata (router OpenWrt MT7621 + AC Inverter Midea).
 
 ## Catatan
 

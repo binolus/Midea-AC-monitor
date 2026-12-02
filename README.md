@@ -178,7 +178,7 @@ GOOS=linux GOARCH=amd64 CGO_ENABLED=0 \
 
 ## Built With
 
-Developed iteratively on real hardware (OpenWrt MT7621 router + Midea Inverter AC) with AI-assisted coding using **Antigravity**.
+Built with **Antigravity Desktop App** on Windows and tested directly on real hardware (OpenWrt MT7621 router + Midea Inverter AC).
 
 ## Disclaimer
 
