@@ -533,13 +533,15 @@ type followMeBody struct {
 func (a *App) recordFollowMeTelemetry(body followMeBody, withTemp bool) {
 	a.sensorMu.Lock()
 	defer a.sensorMu.Unlock()
-	a.followMeAt = time.Now().Unix()
-	a.followMeSensorOnline = body.SensorOnline != nil && *body.SensorOnline
-	a.followMeBattery = 0
+	if body.SensorOnline != nil || body.Battery != nil || body.SeenAgo != nil {
+		a.followMeAt = time.Now().Unix()
+	}
+	if body.SensorOnline != nil {
+		a.followMeSensorOnline = *body.SensorOnline
+	}
 	if body.Battery != nil {
 		a.followMeBattery = *body.Battery
 	}
-	a.followMeSeenAgo = 0
 	if body.SeenAgo != nil {
 		a.followMeSeenAgo = *body.SeenAgo
 	}
@@ -550,6 +552,22 @@ func (a *App) recordFollowMeTelemetry(body followMeBody, withTemp bool) {
 			a.followMeHumidity = *body.Humidity
 		}
 	}
+}
+
+func (a *App) applyFollowMeOff(cur midea.ACState, markManual bool) (midea.ACState, error) {
+	off := false
+	silent := false
+	updated, err := a.client.ApplyControl(cur, midea.ControlRequest{FollowMe: &off, BeepOn: &silent}, false)
+	if err != nil {
+		return cur, err
+	}
+	a.store.RecordState(updated, time.Now())
+	if markManual {
+		a.sensorMu.Lock()
+		a.followMeManualOff = true
+		a.sensorMu.Unlock()
+	}
+	return updated, nil
 }
 
 func (a *App) handleFollowMe(w http.ResponseWriter, r *http.Request) {
@@ -565,17 +583,25 @@ func (a *App) handleFollowMe(w http.ResponseWriter, r *http.Request) {
 
 	cur, _ := a.store.CurrentState()
 	if body.Enabled != nil && !*body.Enabled {
-		off := false
-		silent := false
-		updated, err := a.client.ApplyControl(cur, midea.ControlRequest{FollowMe: &off, BeepOn: &silent}, false)
-		if err != nil {
+		if _, err := a.applyFollowMeOff(cur, true); err != nil {
 			writeJSON(w, http.StatusBadGateway, map[string]string{"error": "gagal matikan Follow-Me: " + err.Error()})
 			return
 		}
-		a.store.RecordState(updated, time.Now())
+		writeJSON(w, http.StatusOK, a.snapshot())
+		return
+	}
+
+	if body.SensorOnline != nil && !*body.SensorOnline {
+		a.recordFollowMeTelemetry(body, false)
 		a.sensorMu.Lock()
-		a.followMeManualOff = true
+		manualOff := a.followMeManualOff
 		a.sensorMu.Unlock()
+		if !manualOff && cur.FollowMe {
+			if _, err := a.applyFollowMeOff(cur, false); err != nil {
+				writeJSON(w, http.StatusBadGateway, map[string]string{"error": "gagal matikan Follow-Me otomatis: " + err.Error()})
+				return
+			}
+		}
 		writeJSON(w, http.StatusOK, a.snapshot())
 		return
 	}
