@@ -15,6 +15,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - **ROADMAP.md**: added to track the completed external room sensor bridge.
 
 ### Changed
+- **Follow Me card position**: moved to the top of the Remote view, above the temperature control, so the room sensor status and toggle are reachable first.
 - **PWA room temperature reading**: with Follow Me active and a fresh sensor reading, the status shows the raw Xiaomi temperature at 0.1 °C. The value sent to the AC stays rounded to 0.5 °C. When Follow Me is off or the reading is stale, the AC sensor temperature is shown as before.
 - **ESP32 bridge**: sends the measured humidity alongside temperature in every Follow Me POST.
 

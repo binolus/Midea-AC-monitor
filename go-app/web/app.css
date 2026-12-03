@@ -789,6 +789,12 @@ select:disabled {
   background: var(--surface-high);
 }
 
+/* Follow Me leads the remote view: full row above the temperature control. */
+.remote-grid > .followme-card {
+  grid-column: 1 / -1;
+  margin-top: 0;
+}
+
 .fm-hum {
   margin: 6px 0 0;
   font-size: 0.8rem;
