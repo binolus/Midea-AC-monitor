@@ -81,6 +81,13 @@
             </svg>
             <span data-i18n="nav_power">Daya &amp; Biaya</span>
           </button>
+          <button type="button" class="nav-tab" data-view="sensor">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true">
+              <path d="M14 14.76V4.5a2.5 2.5 0 0 0-5 0v10.26a4.5 4.5 0 1 0 5 0z"/>
+              <line x1="11.5" y1="8" x2="11.5" y2="15"/>
+            </svg>
+            <span data-i18n="nav_sensor">Sensor</span>
+          </button>
           <button type="button" class="nav-tab" data-view="charts">
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true">
               <polyline points="3 17 9 11 13 15 21 7"/>
@@ -244,7 +251,7 @@
       </section>
 
       <!-- VIEW 2: DAYA & BIAYA -->
-      <section id="view-power" class="view-pane" data-view-pane="power" aria-label="Daya, biaya, sensor, dan diagnosa" hidden>
+      <section id="view-power" class="view-pane" data-view-pane="power" aria-label="Daya dan biaya listrik" hidden>
         <div class="panel power-panel">
           <div class="panel-head">
             <div>
@@ -333,6 +340,10 @@
           </div>
         </section>
 
+      </section>
+
+      <!-- VIEW 3: SENSOR & DIAGNOSA -->
+      <section id="view-sensor" class="view-pane" data-view-pane="sensor" aria-label="Sensor suhu dan diagnosa AC" hidden>
         <section class="panel telemetry-section" aria-labelledby="telemetry-heading">
           <div class="section-head">
             <h2 id="telemetry-heading" data-i18n="sensor_title">Sensor Suhu dan Mekanik Unit</h2>
@@ -403,7 +414,7 @@
         </section>
       </section>
 
-      <!-- VIEW 3: GRAFIK & TABEL -->
+      <!-- VIEW 4: GRAFIK & TABEL -->
       <section id="view-charts" class="view-pane" data-view-pane="charts" aria-label="Grafik dan tabel riwayat" hidden>
         <div class="panel chart-section">
           <div class="chart-head">
@@ -475,14 +486,21 @@
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true">
         <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
       </svg>
-      <span data-i18n="nav_power">Daya &amp; Biaya</span>
+      <span data-i18n="nav_power_short">Daya</span>
+    </button>
+    <button type="button" class="bnav-btn" data-view="sensor">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true">
+        <path d="M14 14.76V4.5a2.5 2.5 0 0 0-5 0v10.26a4.5 4.5 0 1 0 5 0z"/>
+        <line x1="11.5" y1="8" x2="11.5" y2="15"/>
+      </svg>
+      <span data-i18n="nav_sensor">Sensor</span>
     </button>
     <button type="button" class="bnav-btn" data-view="charts">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true">
         <polyline points="3 17 9 11 13 15 21 7"/>
         <line x1="3" y1="21" x2="21" y2="21"/>
       </svg>
-      <span data-i18n="nav_charts">Grafik &amp; Tabel</span>
+      <span data-i18n="nav_charts_short">Grafik</span>
     </button>
   </nav>
 

@@ -1878,7 +1878,7 @@ select:disabled {
   /* Floating Material 3 Expressive Pill Bottom Dock */
   .bottom-nav {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     position: fixed;
     left: 16px;
     right: 16px;

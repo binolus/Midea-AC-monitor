@@ -57,6 +57,9 @@
       nav_remote: "Remote",
       nav_power: "Daya & Biaya",
       nav_charts: "Grafik & Tabel",
+      nav_sensor: "Sensor",
+      nav_power_short: "Daya",
+      nav_charts_short: "Grafik",
       q_target: "Target",
       q_watt: "Daya",
       q_hz: "Kompresor",
@@ -268,6 +271,9 @@
       nav_remote: "Remote",
       nav_power: "Power & Cost",
       nav_charts: "Charts & Table",
+      nav_sensor: "Sensor",
+      nav_power_short: "Power",
+      nav_charts_short: "Charts",
       q_target: "Target",
       q_watt: "Power",
       q_hz: "Compressor",
@@ -618,7 +624,7 @@
 
   // Category view switcher (desktop top nav + mobile bottom nav)
   function setActiveView(view) {
-    if (!["remote", "power", "charts"].includes(view)) view = "remote";
+    if (!["remote", "power", "sensor", "charts"].includes(view)) view = "remote";
     activeView = view;
     localStorage.setItem("midea-view", view);
 
