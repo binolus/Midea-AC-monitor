@@ -2,6 +2,7 @@ package com.binolus.mideaacmonitor.data
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlin.math.round
 
 @Serializable
 data class ACState(
@@ -71,8 +72,41 @@ data class StatusSnapshot(
     @SerialName("device_sn") val deviceSn: String = "",
     @SerialName("timer_off_at") val timerOffAt: Long = 0,
     val automation: AutomationStatus = AutomationStatus(),
-    val diagnosis: Diagnosis = Diagnosis()
-)
+    val diagnosis: Diagnosis = Diagnosis(),
+    @SerialName("follow_me_temp") val followMeTemp: Double = 0.0,
+    @SerialName("follow_me_humidity") val followMeHumidity: Double = 0.0,
+    @SerialName("follow_me_updated_at") val followMeUpdatedAt: Long = 0,
+    @SerialName("follow_me_manual_off") val followMeManualOff: Boolean = false,
+    @SerialName("follow_me_esp_online") val followMeEspOnline: Boolean = false,
+    @SerialName("follow_me_sensor_online") val followMeSensorOnline: Boolean = false,
+    @SerialName("follow_me_battery") val followMeBattery: Double = 0.0,
+    @SerialName("follow_me_seen_ago_sec") val followMeSeenAgoSec: Long = 0
+) {
+    fun displayRoomTemp(nowEpochSec: Long = System.currentTimeMillis() / 1000L): Double {
+        val age = nowEpochSec - followMeUpdatedAt
+        val useSensor = state.followMe &&
+            followMeTemp in 5.0..45.0 &&
+            age in 0L until 300L &&
+            followMeSensorOnline
+        return if (useSensor) followMeTemp else state.indoorTemp
+    }
+
+    fun freshHumidity(nowEpochSec: Long = System.currentTimeMillis() / 1000L): Double? {
+        val age = nowEpochSec - followMeUpdatedAt
+        return if (state.followMe && age in 0L until 300L && followMeHumidity > 0.0) {
+            followMeHumidity
+        } else {
+            null
+        }
+    }
+
+    fun followMeSourceTemp(nowEpochSec: Long = System.currentTimeMillis() / 1000L): Double? {
+        val fresh = followMeTemp > 0.0 && (nowEpochSec - followMeUpdatedAt) in 0L until 300L
+        val raw = if (fresh) followMeTemp else state.indoorTemp
+        if (!raw.isFinite() || raw !in 5.0..45.0) return null
+        return round(raw * 10.0) / 10.0
+    }
+}
 
 @Serializable
 data class TelemetrySample(
@@ -128,6 +162,13 @@ data class AutomationRequest(
 data class SettingsRequest(
     @SerialName("tariff_idr") val tariffIdr: Double? = null,
     @SerialName("beep_on") val beepOn: Boolean? = null
+)
+
+@Serializable
+data class FollowMeRequest(
+    val enabled: Boolean,
+    val temp: Double? = null,
+    val manual: Boolean? = null
 )
 
 @Serializable

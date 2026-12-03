@@ -7,6 +7,7 @@ import com.binolus.mideaacmonitor.data.ApiClient
 import com.binolus.mideaacmonitor.data.AppPrefs
 import com.binolus.mideaacmonitor.data.AutomationRequest
 import com.binolus.mideaacmonitor.data.ControlRequest
+import com.binolus.mideaacmonitor.data.FollowMeRequest
 import com.binolus.mideaacmonitor.data.HistoryResponse
 import com.binolus.mideaacmonitor.data.PrefsStore
 import com.binolus.mideaacmonitor.data.SettingsRequest
@@ -38,7 +39,7 @@ data class UiState(
     val isBusy: Boolean = false,
     val errorMsg: String? = null,
     val toastMsg: String? = null,
-    val activeNav: Int = 0, // 0=Remote, 1=Power, 2=Charts
+    val activeNav: Int = 0, // 0=Remote, 1=Power, 2=Sensor, 3=Charts
     val chartTab: String = "live", // live | hourly | daily
     val liveRangeMin: Int = 60, // 30 | 60 | 240
     val chartZoom: Int = 1, // 1 | 2 | 3
@@ -264,6 +265,55 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 }
                 .onFailure { e ->
                     _ui.update { it.copy(toastMsg = "Error: ${e.message}") }
+                }
+        }
+    }
+
+    fun toggleFollowMe() {
+        if (_ui.value.isBusy) return
+        val cur = _ui.value.status ?: return
+        val next = !cur.state.followMe
+        val lang = _ui.value.prefs.lang
+        val req = if (next) {
+            val temp = cur.followMeSourceTemp()
+            if (temp == null) {
+                _ui.update {
+                    it.copy(
+                        toastMsg = if (L10n.isEn(lang)) "Sensor temperature not available yet"
+                        else "Suhu sensor belum tersedia"
+                    )
+                }
+                return
+            }
+            FollowMeRequest(enabled = true, temp = temp, manual = true)
+        } else {
+            FollowMeRequest(enabled = false)
+        }
+        viewModelScope.launch(safeHandler) {
+            _ui.update { it.copy(isBusy = true) }
+            runCatching { api.setFollowMe(req) }
+                .onSuccess { res ->
+                    consecutiveFailures = 0
+                    val msg = if (next) {
+                        if (L10n.isEn(lang)) "Follow Me on" else "Follow Me aktif"
+                    } else {
+                        if (L10n.isEn(lang)) "Follow Me off" else "Follow Me mati"
+                    }
+                    _ui.update {
+                        it.copy(
+                            status = res.data,
+                            activeRoute = res.route,
+                            isBusy = false,
+                            errorMsg = null,
+                            toastMsg = msg
+                        )
+                    }
+                    runCatching {
+                        AcWidgetProvider.pushState(getApplication(), res.data, _ui.value.prefs)
+                    }
+                }
+                .onFailure { e ->
+                    _ui.update { it.copy(isBusy = false, toastMsg = "Error: ${e.message}") }
                 }
         }
     }

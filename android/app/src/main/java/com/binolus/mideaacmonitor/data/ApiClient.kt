@@ -155,6 +155,11 @@ class ApiClient(
         return ApiCallResult(json.decodeFromString(res.data), res.route)
     }
 
+    suspend fun setFollowMe(req: FollowMeRequest): ApiCallResult<StatusSnapshot> {
+        val res = requestRaw("POST", "/api/follow-me", json.encodeToString(req), maxAttempts = 1)
+        return ApiCallResult(json.decodeFromString(res.data), res.route)
+    }
+
     suspend fun updateSettings(req: SettingsRequest): ApiCallResult<StatusSnapshot> {
         val res = requestRaw("POST", "/api/settings", json.encodeToString(req), maxAttempts = 1)
         return ApiCallResult(json.decodeFromString(res.data), res.route)

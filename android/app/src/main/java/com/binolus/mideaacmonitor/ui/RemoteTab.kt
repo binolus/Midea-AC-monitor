@@ -9,11 +9,14 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -73,6 +76,7 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import kotlin.math.roundToInt
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun RemoteTab(ui: UiState, vm: MainViewModel) {
     val c = LocalAppColors.current
@@ -100,6 +104,96 @@ fun RemoteTab(ui: UiState, vm: MainViewModel) {
             .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 104.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
+        ExpressiveCard(cornerRadius = ExpressiveShape.Large, contentPadding = 16.dp) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                SectionLabel(if (en) "Room Sensor (T1)" else "Sensor Suhu Ruang (T1)")
+                StatusPill(
+                    text = if (st.followMe) "Follow Me" else (if (en) "AC Sensor" else "Sensor AC"),
+                    bg = if (st.followMe) c.powerOnBg else c.surfaceHigh,
+                    fg = if (st.followMe) c.powerOn else c.inkMuted
+                )
+            }
+
+            Text(
+                text = if (st.followMe) {
+                    if (en) "Follow Me ACTIVE. T1 is read from the external sensor instead of the ceiling indoor unit."
+                    else "Mode Follow Me AKTIF. Suhu T1 dibaca dari sensor eksternal, bukan dari unit AC di plafon."
+                } else {
+                    if (en) "Follow Me is off. T1 is read from the built-in indoor unit ceiling sensor."
+                    else "Mode Follow Me mati. Suhu T1 dibaca dari sensor bawaan unit indoor di plafon."
+                },
+                color = c.inkMuted,
+                fontSize = 12.sp,
+                lineHeight = 17.sp
+            )
+
+            val hum = status.freshHumidity()
+            if (hum != null) {
+                Text(
+                    text = if (en) "Sensor humidity: ${L10n.fmtNum(lang, hum, 1)} %RH"
+                    else "Kelembapan sensor: ${L10n.fmtNum(lang, hum, 1)} %RH",
+                    color = c.accent,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                StatusPill(
+                    text = if (status.followMeEspOnline) "ESP32: Online" else "ESP32: Offline",
+                    bg = if (status.followMeEspOnline) c.powerOnBg else c.surfaceHigh,
+                    fg = if (status.followMeEspOnline) c.powerOn else c.inkMuted
+                )
+                val xiaomiBase = if (status.followMeSensorOnline) {
+                    if (en) "Xiaomi: Connected" else "Xiaomi: Terhubung"
+                } else {
+                    if (en) "Xiaomi: Disconnected" else "Xiaomi: Terputus"
+                }
+                val xiaomiText = if (status.followMeSensorOnline && status.followMeBattery > 0.0) {
+                    "$xiaomiBase • ${status.followMeBattery.roundToInt()}%"
+                } else {
+                    xiaomiBase
+                }
+                StatusPill(
+                    text = xiaomiText,
+                    bg = if (status.followMeSensorOnline) c.powerOnBg else c.surfaceHigh,
+                    fg = if (status.followMeSensorOnline) c.powerOn else c.inkMuted
+                )
+            }
+
+            Button(
+                onClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    vm.toggleFollowMe()
+                },
+                enabled = !ui.isBusy,
+                shape = ExpressiveShape.Pill,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = if (st.followMe) c.surfaceHigh else c.accent,
+                    contentColor = if (st.followMe) c.ink else c.accentInk
+                ),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+            ) {
+                Text(
+                    text = if (st.followMe) {
+                        if (en) "Turn Follow Me Off" else "Matikan Follow Me"
+                    } else {
+                        if (en) "Turn Follow Me On" else "Aktifkan Follow Me"
+                    },
+                    fontWeight = FontWeight.ExtraBold
+                )
+            }
+        }
+
         // 1. HERO THERMOSTAT CARD (Expressive 28dp rounded tonal surface)
         val heroBg by animateColorAsState(
             targetValue = if (st.power) c.accentTint.copy(alpha = if (c.isDark) 0.36f else 0.52f) else c.surface,
@@ -261,7 +355,8 @@ fun RemoteTab(ui: UiState, vm: MainViewModel) {
             }
 
             // Room Temperature & Delta Banner
-            val delta = st.indoorTemp - st.targetTemp
+            val roomTemp = status.displayRoomTemp()
+            val delta = roomTemp - st.targetTemp
             val deltaSign = if (delta > 0) "+" else ""
             Row(
                 modifier = Modifier
@@ -275,7 +370,7 @@ fun RemoteTab(ui: UiState, vm: MainViewModel) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Icon(Icons.Rounded.Thermostat, contentDescription = null, tint = c.accent, modifier = Modifier.size(18.dp))
                     Text(
-                        text = (if (en) "Room T1 " else "Ruang T1 ") + L10n.fmtNum(lang, st.indoorTemp, 1) + " °C",
+                        text = (if (en) "Room T1 " else "Ruang T1 ") + L10n.fmtNum(lang, roomTemp, 1) + " °C",
                         color = c.ink,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Bold

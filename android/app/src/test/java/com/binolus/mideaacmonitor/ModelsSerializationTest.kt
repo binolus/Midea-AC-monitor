@@ -1,9 +1,12 @@
 package com.binolus.mideaacmonitor
 
+import com.binolus.mideaacmonitor.data.FollowMeRequest
 import com.binolus.mideaacmonitor.data.HistoryResponse
 import com.binolus.mideaacmonitor.data.StatusSnapshot
+import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -57,5 +60,55 @@ class ModelsSerializationTest {
         val h = json.decodeFromString<HistoryResponse>(histRaw)
         assertEquals(1, h.daily.size)
         assertEquals(0.21, h.daily[0].usedKwh, 0.001)
+    }
+
+    @Test
+    fun parsesFollowMeAndDisplaysRawTempWhenFresh() {
+        val now = 1796300100L
+        val raw = """
+        {
+          "online": true,
+          "state": { "power": true, "indoor_temp": 26.0, "follow_me": true },
+          "follow_me_temp": 26.2,
+          "follow_me_humidity": 71.4,
+          "follow_me_updated_at": 1796300080,
+          "follow_me_manual_off": false,
+          "follow_me_esp_online": true,
+          "follow_me_sensor_online": true,
+          "follow_me_battery": 100,
+          "follow_me_seen_ago_sec": 20
+        }
+        """.trimIndent()
+        val parsed = json.decodeFromString<StatusSnapshot>(raw)
+        assertTrue(parsed.followMeEspOnline)
+        assertTrue(parsed.followMeSensorOnline)
+        assertEquals(100.0, parsed.followMeBattery, 0.01)
+        assertEquals(26.2, parsed.displayRoomTemp(now), 0.001)
+        assertEquals(71.4, parsed.freshHumidity(now) ?: 0.0, 0.001)
+
+        // Stale (>300s) or offline falls back to AC indoor_temp and hides humidity
+        assertEquals(26.0, parsed.displayRoomTemp(now + 400L), 0.001)
+        assertNull(parsed.freshHumidity(now + 400L))
+        assertEquals(26.0, parsed.copy(followMeSensorOnline = false).displayRoomTemp(now), 0.001)
+
+        // Follow Me off falls back to AC indoor_temp and hides humidity
+        val off = parsed.copy(state = parsed.state.copy(followMe = false))
+        assertEquals(26.0, off.displayRoomTemp(now), 0.001)
+        assertNull(off.freshHumidity(now))
+    }
+
+    @Test
+    fun serializesFollowMeRequestWithEncodeDefaultsFalse() {
+        val writerJson = Json {
+            ignoreUnknownKeys = true
+            coerceInputValues = true
+            encodeDefaults = false
+        }
+        assertFalse(FollowMeRequest(enabled = false).enabled)
+        assertEquals("""{"enabled":false}""", writerJson.encodeToString(FollowMeRequest(enabled = false)))
+        assertEquals(
+            """{"enabled":true,"temp":26.2,"manual":true}""",
+            writerJson.encodeToString(FollowMeRequest(enabled = true, temp = 26.2, manual = true))
+        )
     }
 }

@@ -67,7 +67,7 @@ class AcQuickTileService : TileService() {
             tile.subtitle = if (!st.online) {
                 "Offline"
             } else {
-                val t1 = L10n.fmtNum(lang, st.state.indoorTemp, 1)
+                val t1 = L10n.fmtNum(lang, st.displayRoomTemp(), 1)
                 val w = st.estimatedWatt?.let { " • ${it.roundToInt()}W" } ?: ""
                 "$t1°C$w"
             }

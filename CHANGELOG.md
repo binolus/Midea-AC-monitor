@@ -4,6 +4,16 @@ All notable changes to **Midea AC Monitor** are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [0.3.1] - 2026-12-03
+
+### Added
+- **Android Follow Me card & toggle (`RemoteTab.kt`)**: positioned above temperature control with ESP32 online status, Xiaomi sensor connection and battery %, fresh external humidity (`<300s`), and persistent Follow Me toggle button.
+- **Dedicated Android Sensor tab (`SensorTab.kt`, `AppShell.kt`)**: moved 6-sensor PCB grid and Inverter Diagnostics out of Power & Cost into a 4th bottom dock tab (`Sensor`).
+
+### Changed
+- **Android room temperature precision**: displays raw `0.1 °C` Xiaomi sensor temperature across Remote, Status Strip, Sensor tab, Home Widget, and Quick Settings Tile while Follow Me is active and fresh.
+- **Android version bump**: updated to `0.3.1` (`versionCode 6`) for in-place APK upgrades via persistent release signing.
+
 ## [0.3.0] - 2026-12-03
 
 ### Added
@@ -74,6 +84,7 @@ First public release combining the zero-dependency OpenWrt Go monitoring daemon/
 #### CI / CD (`.github/workflows/build-release.yml`)
 - Automated GitHub Actions builds for signed Android APK (`midea-ac-monitor-v*.apk`) and OpenWrt static binaries (`mipsle`, `arm64`, `amd64`), with automatic GitHub Release publishing on version tags.
 
+[0.3.1]: https://github.com/binolus/Midea-AC-monitor/releases/tag/v0.3.1
 [0.3.0]: https://github.com/binolus/Midea-AC-monitor/releases/tag/v0.3.0
 [0.2.2]: https://github.com/binolus/Midea-AC-monitor/releases/tag/v0.2.2
 [0.2.1]: https://github.com/binolus/Midea-AC-monitor/releases/tag/v0.2.1

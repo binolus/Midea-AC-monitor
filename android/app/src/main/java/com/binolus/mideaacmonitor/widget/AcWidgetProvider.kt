@@ -127,7 +127,7 @@ class AcWidgetProvider : AppWidgetProvider() {
                 if (L10n.isEn(lang)) "OFF" else "MATI"
             }
 
-            val t1 = L10n.fmtNum(lang, st.state.indoorTemp, 1)
+            val t1 = L10n.fmtNum(lang, st.displayRoomTemp(), 1)
             val tgt = L10n.fmtNum(lang, st.state.targetTemp, 1)
             val wattStr = st.estimatedWatt?.let { "${it.roundToInt()} W" } ?: "-- W"
             val costStr = "${L10n.fmtIdr(lang, st.todayCostIdr)} • ${st.state.compressorFreq} Hz • ${st.state.indoorFanRpm} RPM"

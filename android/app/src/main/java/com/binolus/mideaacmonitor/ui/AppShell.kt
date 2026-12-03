@@ -34,6 +34,7 @@ import androidx.compose.material.icons.rounded.Router
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.SettingsRemote
 import androidx.compose.material.icons.rounded.ShowChart
+import androidx.compose.material.icons.rounded.Thermostat
 import androidx.compose.material.icons.rounded.Wifi
 import androidx.compose.material.icons.rounded.WifiOff
 import androidx.compose.material3.Button
@@ -274,6 +275,7 @@ fun AppShell(vm: MainViewModel) {
                                 when (nav) {
                                     0 -> RemoteTab(ui, vm)
                                     1 -> PowerTab(ui, vm)
+                                    2 -> SensorTab(ui)
                                     else -> ChartsTab(ui, vm)
                                 }
                             }
@@ -309,7 +311,7 @@ fun AppShell(vm: MainViewModel) {
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .navigationBarsPadding()
-                    .padding(horizontal = 20.dp, vertical = 12.dp)
+                    .padding(horizontal = 14.dp, vertical = 12.dp)
             )
         }
     }
@@ -335,6 +337,7 @@ private fun FloatingExpressiveDock(
     val items = listOf(
         DockItem("Remote", Icons.Rounded.SettingsRemote),
         DockItem(if (en) "Power" else "Daya", Icons.Rounded.Bolt),
+        DockItem("Sensor", Icons.Rounded.Thermostat),
         DockItem(if (en) "Charts" else "Grafik", Icons.Rounded.ShowChart)
     )
 
@@ -349,7 +352,7 @@ private fun FloatingExpressiveDock(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(6.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             items.forEachIndexed { idx, item ->
@@ -365,28 +368,28 @@ private fun FloatingExpressiveDock(
                     label = "dockFg"
                 )
 
-                Row(
+                Column(
                     modifier = Modifier
                         .weight(1f)
-                        .height(52.dp)
+                        .height(54.dp)
                         .clip(ExpressiveShape.Pill)
                         .background(pillBg)
                         .clickable { onSelect(idx) }
-                        .padding(horizontal = 10.dp),
-                    horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = Alignment.CenterVertically
+                        .padding(horizontal = 4.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
                 ) {
                     Icon(
                         imageVector = item.icon,
                         contentDescription = item.label,
                         tint = contentCol,
-                        modifier = Modifier.size(20.dp)
+                        modifier = Modifier.size(19.dp)
                     )
-                    Spacer(Modifier.width(6.dp))
+                    Spacer(Modifier.height(2.dp))
                     Text(
                         text = item.label,
                         color = contentCol,
-                        fontSize = 13.sp,
+                        fontSize = 11.sp,
                         fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.SemiBold,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -409,7 +412,7 @@ private fun QuickStatusStrip(ui: UiState) {
     val items = buildList {
         if (p.showT1) {
             val tag = if (st.state.followMe) "T1 FM" else "T1"
-            add(Triple(tag, L10n.fmtNum(lang, st.state.indoorTemp, 1) + "°", true))
+            add(Triple(tag, L10n.fmtNum(lang, st.displayRoomTemp(), 1) + "°", true))
         }
         if (p.showTarget) add(Triple("Set", L10n.fmtNum(lang, st.state.targetTemp, 1) + "°", false))
         if (p.showWatt) {
