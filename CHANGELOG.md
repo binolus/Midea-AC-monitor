@@ -4,7 +4,7 @@ All notable changes to **Midea AC Monitor** are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.3.0] - 2026-12-03
 
 ### Added
 - **Automatic Follow Me off when the Xiaomi sensor disconnects**: the daemon returns to the AC sensor when the ESP32 reports the sensor offline. It re-enables Follow Me when the sensor returns, unless the user turned it off manually.
@@ -74,6 +74,7 @@ First public release combining the zero-dependency OpenWrt Go monitoring daemon/
 #### CI / CD (`.github/workflows/build-release.yml`)
 - Automated GitHub Actions builds for signed Android APK (`midea-ac-monitor-v*.apk`) and OpenWrt static binaries (`mipsle`, `arm64`, `amd64`), with automatic GitHub Release publishing on version tags.
 
+[0.3.0]: https://github.com/binolus/Midea-AC-monitor/releases/tag/v0.3.0
 [0.2.2]: https://github.com/binolus/Midea-AC-monitor/releases/tag/v0.2.2
 [0.2.1]: https://github.com/binolus/Midea-AC-monitor/releases/tag/v0.2.1
 [0.2.0]: https://github.com/binolus/Midea-AC-monitor/releases/tag/v0.2.0
