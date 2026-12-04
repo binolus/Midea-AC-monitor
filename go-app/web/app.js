@@ -23,6 +23,8 @@
   let timerOffAt = 0;
   let selectedChartIdx = null;
   let chartMeta = null;
+  let tableSort = { mode: null, col: null, dir: "desc" };
+  let lastTableExport = { mode: "live", headers: [], rows: [] };
 
   // Calendar state
   const initNow = new Date();
@@ -62,7 +64,7 @@
       nav_charts_short: "Grafik",
       q_target: "Target",
       q_watt: "Daya",
-      q_hz: "Kompresor",
+      q_hz: "Komp",
       q_rpm: "Kipas",
       temp_ctrl_title: "Kontrol Suhu",
       room_t1_prefix: "Ruang (T1):",
@@ -113,6 +115,9 @@
       fm_sensor_on: "Xiaomi: Terhubung",
       fm_sensor_off: "Xiaomi: Terputus",
       fm_battery: "Baterai {pct} %",
+      fm_esp_warn: "Bridge ESP32 offline: suhu sensor belum diperbarui.",
+      delta_vs_yday: "{pct} vs kemarin",
+      delta_vs_prev_mo: "{pct} vs bulan lalu",
       power_title: "Daya dan Biaya Listrik",
       watt_est_lbl: "Estimasi Daya Saat Ini",
       per_hour: "/ jam",
@@ -178,8 +183,10 @@
       leg_target: "Target (°C)",
       leg_comp: "Kompresor (Hz)",
       leg_watt: "Daya (W)",
+      leg_watt_max: "Daya (W, maks {w} W)",
       leg_hourly: "Energi per Jam (kWh)",
       leg_daily: "Energi Harian (kWh)",
+      btn_export_csv: "Ekspor CSV",
       tbl_live_h: "Tabel Riwayat Telemetri ({r})",
       tbl_col_time: "Waktu",
       tbl_col_t1: "Ruang (T1)",
@@ -211,6 +218,7 @@
       dlg_title: "Pengaturan Monitor AC",
       btn_close: "Tutup",
       dlg_lang_lbl: "Bahasa Tampilan / Language",
+      dlg_theme_lbl: "Tema Tampilan",
       dlg_strip_lbl: "Item Bar Status Atas",
       strip_opt_t1: "Suhu Ruang (T1)",
       strip_opt_target: "Target Suhu",
@@ -276,7 +284,7 @@
       nav_charts_short: "Charts",
       q_target: "Target",
       q_watt: "Power",
-      q_hz: "Compressor",
+      q_hz: "Comp",
       q_rpm: "Fan",
       temp_ctrl_title: "Temperature Control",
       room_t1_prefix: "Room (T1):",
@@ -327,6 +335,9 @@
       fm_sensor_on: "Xiaomi: Connected",
       fm_sensor_off: "Xiaomi: Disconnected",
       fm_battery: "Battery {pct} %",
+      fm_esp_warn: "ESP32 bridge offline: sensor temperature is not updating.",
+      delta_vs_yday: "{pct} vs yesterday",
+      delta_vs_prev_mo: "{pct} vs last month",
       power_title: "Power & Electricity Cost",
       watt_est_lbl: "Estimated Current Power",
       per_hour: "/ hr",
@@ -392,8 +403,10 @@
       leg_target: "Target (°C)",
       leg_comp: "Compressor (Hz)",
       leg_watt: "Power (W)",
+      leg_watt_max: "Power (W, max {w} W)",
       leg_hourly: "Hourly Energy (kWh)",
       leg_daily: "Daily Energy (kWh)",
+      btn_export_csv: "Export CSV",
       tbl_live_h: "Telemetry Log ({r})",
       tbl_col_time: "Time",
       tbl_col_t1: "Room (T1)",
@@ -425,6 +438,7 @@
       dlg_title: "AC Monitor Settings",
       btn_close: "Close",
       dlg_lang_lbl: "Language / Bahasa",
+      dlg_theme_lbl: "Appearance",
       dlg_strip_lbl: "Top Status Bar Items",
       strip_opt_t1: "Room Temp (T1)",
       strip_opt_target: "Target Temp",
@@ -665,6 +679,9 @@
       : '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>';
     const metaTheme = $("meta-theme-color");
     if (metaTheme) metaTheme.setAttribute("content", isDark ? "#0E1417" : "#F5F8FA");
+    document.querySelectorAll(".theme-opt-btn").forEach((b) => {
+      b.setAttribute("aria-pressed", String(b.dataset.themeOpt === (isDark ? "dark" : "light")));
+    });
     localStorage.setItem("midea-theme", isDark ? "dark" : "light");
     if (currentHistory && activeView === "charts") renderChart();
   }
@@ -702,6 +719,18 @@
       el.textContent = shortLabel;
       el.classList.toggle("is-followme", Boolean(isFollowMe));
     });
+
+    const cardBadge = $("fm-card-badge");
+    const espOfflineWarn = Boolean(isFollowMe && sensor && !sensor.esp_online);
+    if (cardBadge) {
+      cardBadge.classList.toggle("is-warn", espOfflineWarn);
+    }
+
+    const warnEl = $("fm-card-warn");
+    if (warnEl) {
+      warnEl.hidden = !espOfflineWarn;
+      if (espOfflineWarn) warnEl.textContent = tr("fm_esp_warn");
+    }
 
     const cardDesc = $("fm-card-desc");
     if (cardDesc) {
@@ -923,11 +952,48 @@
       $("diag-trend-meta").textContent = tr("diag_trend_prefix") + trendText;
     }
 
+    const hasWarn = Boolean(dg && dg.tone === "warn");
+    document.querySelectorAll('[data-view="sensor"] .nav-warn-dot').forEach((dot) => {
+      dot.hidden = !hasWarn;
+    });
+
+    renderPeriodComparison();
+
     // Device footer & modal info
     $("footer-device").textContent = data.device_ip ? "Midea LAN Monitor (" + data.device_ip + ")" : "Midea LAN Monitor";
     $("info-name").textContent = data.device_name || "--";
     $("info-ip").textContent = data.device_ip || "--";
     $("info-sn").textContent = data.device_sn || "--";
+  }
+
+  function applyDeltaBadge(el, curVal, prevVal, key) {
+    if (!el) return;
+    if (!prevVal || prevVal <= 0 || typeof curVal !== "number") {
+      el.hidden = true;
+      el.className = "cost-delta num";
+      return;
+    }
+    const pct = Math.round(((curVal - prevVal) / prevVal) * 100);
+    const sign = pct > 0 ? "+" : "";
+    el.textContent = tr(key, { pct: sign + pct + "%" });
+    el.className = "cost-delta num" + (pct > 0 ? " is-up" : pct < 0 ? " is-down" : "");
+    el.hidden = false;
+  }
+
+  function renderPeriodComparison() {
+    if (!currentStatus || !currentHistory) return;
+    const daily = currentHistory.daily || [];
+    const ydayDate = new Date();
+    ydayDate.setDate(ydayDate.getDate() - 1);
+    const ydayKey = toLocalDateKey(ydayDate);
+    const ydayRec = daily.find((d) => d.date === ydayKey);
+    applyDeltaBadge($("today-delta"), currentStatus.today_kwh, ydayRec ? ydayRec.used_kwh : 0, "delta_vs_yday");
+
+    const now = new Date();
+    const pmDate = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+    const pmPrefix = pmDate.getFullYear() + "-" + String(pmDate.getMonth() + 1).padStart(2, "0");
+    const prevMoKwh = daily.reduce((sum, d) => (d.date && d.date.startsWith(pmPrefix) ? sum + (d.used_kwh || 0) : sum), 0);
+    applyDeltaBadge($("month-delta"), currentStatus.month_kwh, prevMoKwh, "delta_vs_prev_mo");
   }
 
   function formatCountdown(sec) {
@@ -1122,25 +1188,46 @@
   // =========================
   // TABLES & CHARTS
   // =========================
+  function sortArrow(col) {
+    if (tableSort.col !== col) return "";
+    return tableSort.dir === "asc" ? " \u2191" : " \u2193";
+  }
+
+  function sortTh(col, label, isNum) {
+    return "<th" + (isNum ? ' class="num"' : "") + '><button type="button" class="th-sort" data-sort-col="' + col + '">' + label + sortArrow(col) + "</button></th>";
+  }
+
   function renderTable(mode, payload) {
     const head = $("table-head");
     const body = $("table-body");
     const heading = $("table-heading");
     const meta = $("table-meta");
+    const exportBtn = $("btn-export-csv");
     const loc = I18N[lang].locale;
+
+    if (tableSort.mode !== mode) {
+      tableSort = { mode, col: mode === "live" ? "ts" : mode === "hourly" ? "hour" : "date", dir: "desc" };
+    }
+    const mul = tableSort.dir === "asc" ? 1 : -1;
 
     if (mode === "live") {
       const rangeLbl = liveRangeMin === 240 ? tr("r_4h") : liveRangeMin === 60 ? tr("r_1h") : tr("r_30m");
       heading.textContent = tr("tbl_live_h", { r: rangeLbl });
       head.innerHTML =
-        "<tr><th>" + tr("tbl_col_time") + '</th><th class="num">' + tr("tbl_col_t1") +
-        '</th><th class="num">' + tr("tbl_col_tgt") + '</th><th class="num">' + tr("tbl_col_comp") +
-        '</th><th class="num">' + tr("tbl_col_watt") + "</th></tr>";
+        "<tr>" +
+        sortTh("ts", tr("tbl_col_time"), false) +
+        sortTh("indoor_temp", tr("tbl_col_t1"), true) +
+        sortTh("target_temp", tr("tbl_col_tgt"), true) +
+        sortTh("compressor_freq", tr("tbl_col_comp"), true) +
+        sortTh("estimated_watt", tr("tbl_col_watt"), true) +
+        "</tr>";
 
       const pts = payload || [];
       if (pts.length === 0) {
         meta.textContent = tr("tbl_no_sample");
         body.innerHTML = '<tr><td colspan="5">' + tr("tbl_wait_sample") + "</td></tr>";
+        lastTableExport = { mode, headers: [], rows: [] };
+        if (exportBtn) exportBtn.disabled = true;
         return;
       }
 
@@ -1150,7 +1237,24 @@
         rows.push(pts[i]);
         if (rows.length >= 24) break;
       }
+      rows.sort((a, b) => {
+        const av = a[tableSort.col] ?? -1;
+        const bv = b[tableSort.col] ?? -1;
+        return (av - bv) * mul;
+      });
       meta.textContent = tr("tbl_pts_meta", { n: rows.length });
+      lastTableExport = {
+        mode,
+        headers: [tr("tbl_col_time"), tr("tbl_col_t1"), tr("tbl_col_tgt"), tr("tbl_col_comp"), tr("tbl_col_watt")],
+        rows: rows.map((p) => [
+          new Date(p.ts * 1000).toISOString(),
+          p.indoor_temp,
+          p.target_temp,
+          p.compressor_freq,
+          p.estimated_watt !== null && p.estimated_watt !== undefined ? Math.round(p.estimated_watt) : ""
+        ])
+      };
+      if (exportBtn) exportBtn.disabled = false;
 
       body.innerHTML = rows.map((p) => {
         const tm = new Date(p.ts * 1000).toLocaleTimeString(loc, { hour: "2-digit", minute: "2-digit", second: "2-digit" });
@@ -1169,25 +1273,41 @@
     if (mode === "hourly") {
       heading.textContent = tr("tbl_hourly_h");
       head.innerHTML =
-        "<tr><th>" + tr("tbl_col_hour") + '</th><th class="num">' + tr("tbl_col_kwh") +
-        '</th><th class="num">' + tr("tbl_col_cost") + "</th></tr>";
+        "<tr>" +
+        sortTh("hour", tr("tbl_col_hour"), false) +
+        sortTh("kwh", tr("tbl_col_kwh"), true) +
+        sortTh("cost", tr("tbl_col_cost"), true) +
+        "</tr>";
       const hours = (payload && payload.hours) || [];
       const tariff = (payload && payload.tariff) || 0;
       const active = [];
       for (let h = 23; h >= 0; h--) {
-        if ((hours[h] || 0) > 0) active.push({ h, kwh: hours[h] });
+        if ((hours[h] || 0) > 0) active.push({ hour: h, kwh: hours[h], cost: hours[h] * tariff });
       }
       if (active.length === 0) {
         meta.textContent = tr("tbl_hourly_empty_meta");
         body.innerHTML = '<tr><td colspan="3">' + tr("tbl_hourly_empty_row") + "</td></tr>";
+        lastTableExport = { mode, headers: [], rows: [] };
+        if (exportBtn) exportBtn.disabled = true;
         return;
       }
+      active.sort((a, b) => ((a[tableSort.col] || 0) - (b[tableSort.col] || 0)) * mul);
       meta.textContent = tr("tbl_hourly_meta", { n: active.length });
+      lastTableExport = {
+        mode,
+        headers: [tr("tbl_col_hour"), tr("tbl_col_kwh"), tr("tbl_col_cost")],
+        rows: active.map((r) => [
+          String(r.hour).padStart(2, "0") + ":00 - " + String(r.hour).padStart(2, "0") + ":59",
+          r.kwh.toFixed(2),
+          Math.round(r.cost)
+        ])
+      };
+      if (exportBtn) exportBtn.disabled = false;
       body.innerHTML = active.map((r) =>
         "<tr>" +
-          '<td class="num">' + String(r.h).padStart(2, "0") + ":00 - " + String(r.h).padStart(2, "0") + ":59</td>" +
+          '<td class="num">' + String(r.hour).padStart(2, "0") + ":00 - " + String(r.hour).padStart(2, "0") + ":59</td>" +
           '<td class="num">' + fmtNum(r.kwh, 2) + " kWh</td>" +
-          '<td class="num">' + fmtIDR(r.kwh * tariff) + "</td>" +
+          '<td class="num">' + fmtIDR(r.cost) + "</td>" +
         "</tr>"
       ).join("");
       return;
@@ -1195,21 +1315,40 @@
 
     heading.textContent = tr("tbl_daily_h");
     head.innerHTML =
-      "<tr><th>" + tr("tbl_col_date") + '</th><th class="num">' + tr("tbl_col_kwh") +
-      '</th><th class="num">' + tr("tbl_col_cost") + "</th></tr>";
-    const daily = ((payload && payload.daily) || []).slice().reverse();
+      "<tr>" +
+      sortTh("date", tr("tbl_col_date"), false) +
+      sortTh("used_kwh", tr("tbl_col_kwh"), true) +
+      sortTh("cost", tr("tbl_col_cost"), true) +
+      "</tr>";
     const tariff = (payload && payload.tariff) || 0;
+    const daily = ((payload && payload.daily) || []).map((d) => ({
+      date: d.date,
+      used_kwh: d.used_kwh,
+      cost: d.used_kwh * tariff
+    }));
     if (daily.length === 0) {
       meta.textContent = tr("tbl_daily_empty_meta");
       body.innerHTML = '<tr><td colspan="3">' + tr("tbl_daily_empty_row") + "</td></tr>";
+      lastTableExport = { mode, headers: [], rows: [] };
+      if (exportBtn) exportBtn.disabled = true;
       return;
     }
+    daily.sort((a, b) => {
+      if (tableSort.col === "date") return a.date.localeCompare(b.date) * mul;
+      return (a[tableSort.col] - b[tableSort.col]) * mul;
+    });
     meta.textContent = tr("tbl_daily_meta", { n: daily.length });
+    lastTableExport = {
+      mode,
+      headers: [tr("tbl_col_date"), tr("tbl_col_kwh"), tr("tbl_col_cost")],
+      rows: daily.map((d) => [d.date, d.used_kwh.toFixed(2), Math.round(d.cost)])
+    };
+    if (exportBtn) exportBtn.disabled = false;
     body.innerHTML = daily.map((d) =>
       "<tr>" +
         '<td class="num">' + d.date + "</td>" +
         '<td class="num">' + fmtNum(d.used_kwh, 2) + " kWh</td>" +
-        '<td class="num">' + fmtIDR(d.used_kwh * tariff) + "</td>" +
+        '<td class="num">' + fmtIDR(d.cost) + "</td>" +
       "</tr>"
     ).join("");
   }
@@ -1254,12 +1393,12 @@
     const H = isNarrow ? 250 : 270;
     const W = Math.round(baseW * chartZoom);
     const padL = isNarrow ? 38 : 46;
-    const padR = isNarrow ? 42 : 48;
+    const padR = isNarrow ? 50 : 56;
     const padT = 18;
     const padB = 30;
     const plotW = W - padL - padR;
     const plotH = H - padT - padB;
-    const fontSz = isNarrow ? 11.5 : 11;
+    const fontSz = isNarrow ? 10.5 : 11;
 
     svg.setAttribute("viewBox", "0 0 " + W + " " + H);
     svg.style.width = W + "px";
@@ -1273,12 +1412,13 @@
 
       $("chart-subtitle").textContent = chartZoom === 1 ? tr("chart_live_sub_1x") : tr("chart_live_sub_zoom");
       const hasWatt = pts.some((p) => p.estimated_watt !== null && p.estimated_watt !== undefined);
+      const maxW = hasWatt ? Math.max(800, ...pts.map((p) => (p.estimated_watt || 0))) : 800;
 
       legendEl.innerHTML =
         '<span class="legend-item"><span class="legend-swatch" style="background:' + cAccent + '"></span>' + tr("leg_room") + "</span>" +
         '<span class="legend-item"><span class="legend-swatch" style="background:' + cThermal + '"></span>' + tr("leg_target") + "</span>" +
         '<span class="legend-item"><span class="legend-swatch" style="background:' + cPower + '"></span>' + tr("leg_comp") + "</span>" +
-        (hasWatt ? '<span class="legend-item"><span class="legend-swatch" style="background:' + cInk + '"></span>' + tr("leg_watt") + "</span>" : "");
+        (hasWatt ? '<span class="legend-item"><span class="legend-swatch" style="background:' + cInk + '"></span>' + tr("leg_watt_max", { w: Math.round(maxW) }) + "</span>" : "");
 
       renderTable("live", pts);
 
@@ -1298,7 +1438,6 @@
       const maxT = Math.ceil(Math.max(...temps, 30) + 1);
       const spanT = Math.max(2, maxT - minT);
 
-      const maxW = Math.max(800, ...pts.map((p) => (p.estimated_watt || 0)));
       const xFor = (i) => padL + (i / (pts.length - 1)) * plotW;
       const yTemp = (t) => padT + plotH - ((t - minT) / spanT) * plotH;
       const yHz = (hz) => padT + plotH - (Math.min(90, hz) / 90) * plotH;
@@ -1311,10 +1450,12 @@
         const hVal = Math.round(90 - (k / 4) * 90);
         out += '<line x1="' + padL + '" y1="' + y + '" x2="' + (W - padR) + '" y2="' + y + '" stroke="' + cBorder + '" stroke-width="1"/>';
         out += '<text x="' + (padL - 6) + '" y="' + (y + 4) + '" text-anchor="end" font-size="' + fontSz + '" fill="' + cMuted + '">' + tVal + "°</text>";
-        out += '<text x="' + (W - padR + 6) + '" y="' + (y + 4) + '" text-anchor="start" font-size="' + fontSz + '" fill="' + cMuted + '">' + hVal + "Hz</text>";
+        out += '<text x="' + (W - padR + 5) + '" y="' + (y + 4) + '" text-anchor="start" font-size="' + fontSz + '" fill="' + cMuted + '">' + hVal + "Hz</text>";
       }
 
       if (hasWatt) {
+        out += '<text x="' + (W - padR - 4) + '" y="' + (padT + 11) + '" text-anchor="end" font-size="' + (fontSz - 0.5) + '" fill="' + cInk + '" fill-opacity="0.65">' + Math.round(maxW) + "W</text>";
+        out += '<text x="' + (W - padR - 4) + '" y="' + (padT + plotH / 2 - 4) + '" text-anchor="end" font-size="' + (fontSz - 0.5) + '" fill="' + cInk + '" fill-opacity="0.65">' + Math.round(maxW / 2) + "W</text>";
         let wattPath = "";
         let open = false;
         pts.forEach((p, i) => {
@@ -1642,6 +1783,7 @@
       renderStatus(status);
       if (hRes.ok) {
         currentHistory = await hRes.json();
+        renderPeriodComparison();
         renderCalendar();
         if (activeView === "charts") renderChart();
       }
@@ -1793,6 +1935,7 @@
         const hRes = await fetch("/api/history", { cache: "no-store" });
         if (hRes.ok) {
           currentHistory = await hRes.json();
+          renderPeriodComparison();
           renderCalendar();
           if (activeView === "charts") renderChart();
         }
@@ -1807,6 +1950,7 @@
 
   $("btn-refresh").addEventListener("click", forceRefresh);
   $("btn-retry").addEventListener("click", forceRefresh);
+  if ($("btn-empty-refresh")) $("btn-empty-refresh").addEventListener("click", forceRefresh);
 
   // Router automation toggles
   async function toggleAutomation(field) {
@@ -1904,13 +2048,48 @@
     });
   });
 
-  // Settings dialog: language toggle + status strip checkboxes + tariff/beep
+  // Settings dialog: language + theme toggle + status strip checkboxes + tariff/beep
   document.querySelectorAll(".lang-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
       lang = btn.dataset.lang === "en" ? "en" : "id";
       localStorage.setItem("midea-lang", lang);
       applyStaticTranslations();
     });
+  });
+
+  document.querySelectorAll(".theme-opt-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      applyTheme(btn.dataset.themeOpt === "dark" ? "dark" : "light");
+    });
+  });
+
+  $("table-head").addEventListener("click", (e) => {
+    const btn = e.target.closest(".th-sort");
+    if (!btn || !currentHistory) return;
+    const col = btn.dataset.sortCol;
+    if (tableSort.col === col) {
+      tableSort.dir = tableSort.dir === "asc" ? "desc" : "asc";
+    } else {
+      tableSort = { mode: activeTab, col, dir: col === "date" || col === "ts" || col === "hour" ? "desc" : "desc" };
+    }
+    renderChart();
+  });
+
+  $("btn-export-csv").addEventListener("click", () => {
+    if (!lastTableExport.rows.length) return;
+    const esc = (v) => '"' + String(v).replaceAll('"', '""') + '"';
+    const lines = [lastTableExport.headers.map(esc).join(",")].concat(
+      lastTableExport.rows.map((r) => r.map(esc).join(","))
+    );
+    const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "midea-ac-" + lastTableExport.mode + "-" + toLocalDateKey(new Date()) + ".csv";
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
   });
 
   document.querySelectorAll(".strip-toggle").forEach((cb) => {

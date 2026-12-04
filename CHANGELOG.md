@@ -4,6 +4,18 @@ All notable changes to **Midea AC Monitor** are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+- **PWA period comparison deltas (`Daya & Biaya`)**: compares today's kWh against yesterday and this month against last month when prior history is available.
+- **PWA sortable telemetry & CSV export (`Grafik & Tabel`)**: clickable column sort headers, sticky first column for horizontal mobile scrolling, and one-click client-side CSV export (`Ekspor CSV`).
+- **PWA Sensor attention badge & Follow Me ESP32 warning**: surfaces a warning dot on the `Sensor` tab when inverter diagnostics flag `Attention` and an inline warning banner when Follow Me is active with ESP32 offline.
+- **PWA Settings Appearance toggle & skeleton loading**: added `Terang` / `Gelap` segmented toggle inside Settings, sticky dialog action footer, dark scrollbar, skeleton loading bars, and a `Refresh` button in empty chart states.
+
+### Changed
+- **PWA mobile topbar, status strip, and chart axes (`390px`)**: kept header on a single row, shortened `Kompresor` to `Komp` and forced single-line `RPM` values, and widened right-axis padding on Live charts so `Hz` labels no longer clip alongside `W` scale ticks.
+- **PWA desktop Follow Me card & setpoint input**: laid out Follow Me horizontally on desktop so `Arah Swing` fits above the fold, tightened `target_temp` input width with a dashed underline cue, and unified `W` unit spacing.
+
 ## [0.3.1] - 2026-12-03
 
 ### Added

@@ -60,6 +60,11 @@
     </div>
 
     <div id="loading-panel" class="state-panel" role="status" aria-live="polite">
+      <div class="skel-row" aria-hidden="true">
+        <div class="skel-bar skel-w-60"></div>
+        <div class="skel-bar skel-w-90"></div>
+        <div class="skel-bar skel-w-75"></div>
+      </div>
       <p class="state-title" data-i18n="loading_title">Membaca sensor AC dari jaringan lokal...</p>
       <p class="state-sub" data-i18n="loading_sub">Menunggu respons protokol LAN dari router.</p>
     </div>
@@ -87,6 +92,7 @@
               <line x1="11.5" y1="8" x2="11.5" y2="15"/>
             </svg>
             <span data-i18n="nav_sensor">Sensor</span>
+            <span class="nav-warn-dot" aria-hidden="true" hidden></span>
           </button>
           <button type="button" class="nav-tab" data-view="charts">
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true">
@@ -126,15 +132,18 @@
       <section id="view-remote" class="view-pane" data-view-pane="remote" aria-label="Remote kontrol AC">
         <div class="remote-grid">
           <div class="followme-card">
-            <div class="group-head">
-              <span class="group-label" data-i18n="fm_card_title">Status Sensor Suhu Ruang (T1)</span>
-              <span id="fm-card-badge" class="sensor-src-badge">Sensor AC</span>
-            </div>
-            <p id="fm-card-desc" class="auto-note">AC sedang membaca suhu dari sensor bawaan unit indoor di plafon.</p>
-            <p id="fm-card-hum" class="fm-hum" hidden></p>
-            <div class="fm-status-row">
-              <span id="fm-esp-status" class="fm-status">ESP32: --</span>
-              <span id="fm-sensor-status" class="fm-status">Xiaomi: --</span>
+            <div class="fm-info">
+              <div class="group-head">
+                <span class="group-label" data-i18n="fm_card_title">Status Sensor Suhu Ruang (T1)</span>
+                <span id="fm-card-badge" class="sensor-src-badge">Sensor AC</span>
+              </div>
+              <p id="fm-card-desc" class="auto-note">AC sedang membaca suhu dari sensor bawaan unit indoor di plafon.</p>
+              <p id="fm-card-hum" class="fm-hum" hidden></p>
+              <p id="fm-card-warn" class="fm-warn" role="status" hidden></p>
+              <div class="fm-status-row">
+                <span id="fm-esp-status" class="fm-status">ESP32: --</span>
+                <span id="fm-sensor-status" class="fm-status">Xiaomi: --</span>
+              </div>
             </div>
             <button type="button" id="btn-followme" class="toggle-btn fm-toggle" data-i18n="fm_btn_off" aria-pressed="false">Aktifkan Follow Me</button>
           </div>
@@ -265,7 +274,7 @@
             <div class="watt-main">
               <span class="watt-label" data-i18n="watt_est_lbl">Estimasi Daya Saat Ini</span>
               <div class="watt-row">
-                <div class="watt-number num"><span id="watt-value">--</span><span class="unit">W</span></div>
+                <div class="watt-number num"><span id="watt-value">--</span> <span class="unit">W</span></div>
                 <span id="watt-rate" class="watt-rate num">-- / jam</span>
               </div>
             </div>
@@ -285,11 +294,13 @@
               <dt data-i18n="cost_today">Hari Ini</dt>
               <dd class="cost-primary num" id="today-cost">Rp 0</dd>
               <dd class="cost-sub num" id="today-kwh">0,00 kWh</dd>
+              <dd class="cost-delta num" id="today-delta" hidden></dd>
             </div>
             <div class="cost-cell">
               <dt data-i18n="cost_month">Bulan Ini</dt>
               <dd class="cost-primary num" id="month-cost">Rp 0</dd>
               <dd class="cost-sub num" id="month-kwh">0,00 kWh</dd>
+              <dd class="cost-delta num" id="month-delta" hidden></dd>
             </div>
             <div class="cost-cell">
               <dt data-i18n="cost_total">Meteran Total AC</dt>
@@ -449,6 +460,7 @@
           <div id="chart-container" class="chart-box">
             <div id="chart-empty" class="chart-empty" hidden>
               <p id="chart-empty-msg">Belum cukup data untuk menampilkan grafik.</p>
+              <button type="button" id="btn-empty-refresh" class="btn-secondary btn-sm" data-i18n="btn_refresh">Segarkan</button>
             </div>
             <div id="chart-scroll" class="chart-scroll is-zoom-1">
               <svg id="chart-svg" class="chart-svg is-scrub" viewBox="0 0 760 270" role="img" aria-label="Grafik telemetri dan konsumsi listrik AC"></svg>
@@ -460,7 +472,10 @@
         <div class="panel table-section">
           <div class="section-head">
             <h2 id="table-heading" data-i18n="table_title">Tabel Rincian</h2>
-            <span id="table-meta" class="panel-meta">Terbaru di atas</span>
+            <div class="table-head-actions">
+              <span id="table-meta" class="panel-meta">Terbaru di atas</span>
+              <button type="button" id="btn-export-csv" class="btn-secondary btn-sm" data-i18n="btn_export_csv">Ekspor CSV</button>
+            </div>
           </div>
           <div class="table-wrap">
             <table class="data-table">
@@ -494,6 +509,7 @@
         <line x1="11.5" y1="8" x2="11.5" y2="15"/>
       </svg>
       <span data-i18n="nav_sensor">Sensor</span>
+      <span class="nav-warn-dot" aria-hidden="true" hidden></span>
     </button>
     <button type="button" class="bnav-btn" data-view="charts">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true">
@@ -522,6 +538,14 @@
         <div class="segmented segmented-2" role="group" aria-label="Language">
           <button type="button" id="btn-lang-id" class="lang-btn" data-lang="id" aria-pressed="true">Bahasa Indonesia</button>
           <button type="button" id="btn-lang-en" class="lang-btn" data-lang="en" aria-pressed="false">English</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <span class="field-title" data-i18n="dlg_theme_lbl">Tema Tampilan</span>
+        <div class="segmented segmented-2" role="group" aria-label="Tema">
+          <button type="button" id="btn-dlg-theme-light" class="theme-opt-btn" data-theme-opt="light" aria-pressed="false" data-i18n="theme_light">Terang</button>
+          <button type="button" id="btn-dlg-theme-dark" class="theme-opt-btn" data-theme-opt="dark" aria-pressed="false" data-i18n="theme_dark">Gelap</button>
         </div>
       </div>
 
