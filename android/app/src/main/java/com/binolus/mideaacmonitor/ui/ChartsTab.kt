@@ -3,8 +3,10 @@ package com.binolus.mideaacmonitor.ui
 import android.graphics.Paint
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
-import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -28,6 +30,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -51,7 +54,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.binolus.mideaacmonitor.MainViewModel
 import com.binolus.mideaacmonitor.UiState
+import com.binolus.mideaacmonitor.data.MIN_ACTIVE_HOUR_KWH
 import com.binolus.mideaacmonitor.i18n.L10n
+import kotlinx.coroutines.flow.first
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -214,7 +219,12 @@ private fun LiveChartBody(ui: UiState, selectedIdx: Int?, onSelect: (Int) -> Uni
     val density = LocalDensity.current
     val hScroll = rememberScrollState()
     LaunchedEffect(ui.chartZoom) {
-        if (ui.chartZoom > 1) hScroll.scrollTo(hScroll.maxValue)
+        if (ui.chartZoom > 1) {
+            val target = snapshotFlow { hScroll.maxValue }.first { it > 0 }
+            hScroll.scrollTo(target)
+        } else {
+            hScroll.scrollTo(0)
+        }
     }
 
     val temps = pts.flatMap { listOf(it.indoorTemp, it.targetTemp) }
@@ -231,8 +241,8 @@ private fun LiveChartBody(ui: UiState, selectedIdx: Int?, onSelect: (Int) -> Uni
             .padding(vertical = 6.dp)
     ) {
         val canvasWidth = maxWidth * ui.chartZoom
-        val padL = with(density) { 36.dp.toPx() }
-        val padR = with(density) { 38.dp.toPx() }
+        val padL = with(density) { 40.dp.toPx() }
+        val padR = with(density) { 48.dp.toPx() }
         val padT = with(density) { 14.dp.toPx() }
         val padB = with(density) { 26.dp.toPx() }
 
@@ -250,18 +260,12 @@ private fun LiveChartBody(ui: UiState, selectedIdx: Int?, onSelect: (Int) -> Uni
                         pickByX(change.position.x, size.width.toFloat())
                     }
                 }
-                .pointerInput(pts.size) {
-                    detectTapGestures { pos -> pickByX(pos.x, size.width.toFloat()) }
-                }
+                .detectUnconsumedTap(pts.size, ui.chartZoom) { pos, w -> pickByX(pos.x, w) }
         } else {
-            Modifier.pointerInput(pts.size, ui.chartZoom) {
-                detectTapGestures { pos -> pickByX(pos.x, size.width.toFloat()) }
-            }
+            Modifier.detectUnconsumedTap(pts.size, ui.chartZoom) { pos, w -> pickByX(pos.x, w) }
         }
 
-        val scrollContainerMod = if (ui.chartZoom > 1) Modifier.fillMaxWidth().horizontalScroll(hScroll) else Modifier.fillMaxWidth()
-
-        Box(modifier = scrollContainerMod) {
+        Box(modifier = Modifier.fillMaxWidth().horizontalScroll(hScroll, enabled = ui.chartZoom > 1)) {
             Canvas(
                 modifier = Modifier
                     .width(canvasWidth)
@@ -382,7 +386,7 @@ private fun HourlyChartBody(ui: UiState, tariff: Double, selectedIdx: Int?, onSe
     val en = L10n.isEn(lang)
     val hours = (ui.history?.todayHours ?: emptyList()).let { list ->
         if (list.size >= 24) list.take(24) else list + List(24 - list.size) { 0.0 }
-    }
+    }.map { if (it >= MIN_ACTIVE_HOUR_KWH) it else 0.0 }
     LegendRow(listOf((if (en) "Hourly Energy (kWh)" else "Energi per Jam (kWh)") to c.accent))
 
     if ((hours.maxOrNull() ?: 0.0) <= 0.0) {
@@ -467,6 +471,14 @@ private fun BarChartCanvas(
     val c = LocalAppColors.current
     val density = LocalDensity.current
     val hScroll = rememberScrollState()
+    LaunchedEffect(zoom) {
+        if (zoom > 1) {
+            val target = snapshotFlow { hScroll.maxValue }.first { it > 0 }
+            hScroll.scrollTo(target)
+        } else {
+            hScroll.scrollTo(0)
+        }
+    }
     val slots = max(values.size, 7)
     val cap = max(0.1, ceil((values.maxOrNull() ?: 0.1) * 10.0) / 10.0)
 
@@ -498,18 +510,12 @@ private fun BarChartCanvas(
                         pickByX(change.position.x, size.width.toFloat())
                     }
                 }
-                .pointerInput(values.size) {
-                    detectTapGestures { pos -> pickByX(pos.x, size.width.toFloat()) }
-                }
+                .detectUnconsumedTap(values.size, zoom) { pos, w -> pickByX(pos.x, w) }
         } else {
-            Modifier.pointerInput(values.size, zoom) {
-                detectTapGestures { pos -> pickByX(pos.x, size.width.toFloat()) }
-            }
+            Modifier.detectUnconsumedTap(values.size, zoom) { pos, w -> pickByX(pos.x, w) }
         }
 
-        val scrollMod = if (zoom > 1) Modifier.fillMaxWidth().horizontalScroll(hScroll) else Modifier.fillMaxWidth()
-
-        Box(modifier = scrollMod) {
+        Box(modifier = Modifier.fillMaxWidth().horizontalScroll(hScroll, enabled = zoom > 1)) {
             Canvas(
                 modifier = Modifier
                     .width(canvasW)
@@ -607,7 +613,7 @@ private fun HourlyDataTable(ui: UiState, tariff: Double) {
     val lang = ui.prefs.lang
     val en = L10n.isEn(lang)
     val hours = ui.history?.todayHours ?: emptyList()
-    val active = (hours.lastIndex downTo 0).mapNotNull { h -> if (hours[h] > 0) h to hours[h] else null }
+    val active = (hours.lastIndex downTo 0).mapNotNull { h -> if (hours[h] >= MIN_ACTIVE_HOUR_KWH) h to hours[h] else null }
 
     SectionLabel(if (en) "Today's Hourly Table (${active.size} hrs)" else "Tabel Per Jam Hari Ini (${active.size} jam)")
     if (active.isEmpty()) {
@@ -672,4 +678,19 @@ private fun TableRow(cols: List<String>) {
         }
     }
     HorizontalDivider(color = c.border.copy(alpha = 0.4f))
+}
+
+// Does not consume pointer DOWN so parent horizontalScroll and verticalScroll remain responsive.
+private fun Modifier.detectUnconsumedTap(
+    key1: Any?,
+    key2: Any?,
+    onTap: (Offset, Float) -> Unit
+): Modifier = pointerInput(key1, key2) {
+    awaitEachGesture {
+        awaitFirstDown(requireUnconsumed = false)
+        val up = waitForUpOrCancellation()
+        if (up != null && !up.isConsumed) {
+            onTap(up.position, size.width.toFloat())
+        }
+    }
 }

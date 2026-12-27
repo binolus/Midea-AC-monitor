@@ -4,6 +4,8 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlin.math.round
 
+const val MIN_ACTIVE_HOUR_KWH = 0.0999
+
 @Serializable
 data class ACState(
     val power: Boolean = false,

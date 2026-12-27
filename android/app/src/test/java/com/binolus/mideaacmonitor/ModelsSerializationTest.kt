@@ -2,6 +2,7 @@ package com.binolus.mideaacmonitor
 
 import com.binolus.mideaacmonitor.data.FollowMeRequest
 import com.binolus.mideaacmonitor.data.HistoryResponse
+import com.binolus.mideaacmonitor.data.MIN_ACTIVE_HOUR_KWH
 import com.binolus.mideaacmonitor.data.StatusSnapshot
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
@@ -110,5 +111,12 @@ class ModelsSerializationTest {
             """{"enabled":true,"temp":26.2,"manual":true}""",
             writerJson.encodeToString(FollowMeRequest(enabled = true, temp = 26.2, manual = true))
         )
+    }
+
+    @Test
+    fun filtersStandbyHourlyReadingsBelowPointOneKwh() {
+        val sample = listOf(0.0, 0.01, 0.02, 0.09, 0.10, 0.15, 0.42)
+        val active = sample.filter { it >= MIN_ACTIVE_HOUR_KWH }
+        assertEquals(listOf(0.10, 0.15, 0.42), active)
     }
 }

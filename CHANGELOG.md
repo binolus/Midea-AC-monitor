@@ -4,7 +4,11 @@ All notable changes to **Midea AC Monitor** are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.3.2] - 2026-12-27
+
+### Fixed
+- **Ignore standby hourly ticks below `0.10 kWh` (PWA + Android)**: calendar active-hour count, hourly breakdown chips, hourly bar chart, and hourly table now ignore standby noise under `0.10 kWh` while preserving total meter kWh and cost.
+- **Zoomed chart horizontal panning (`ChartsTab.kt`, `app.js`)**: replaced child `detectTapGestures` (which consumed pointer `DOWN` and blocked `horizontalScroll`) with a non-consuming tap detector, fixed auto-scroll on zoom change, widened Android Live chart right padding so `90Hz` labels do not clip, and added mouse drag-to-pan on zoomed PWA charts.
 
 ### Added
 - **PWA period comparison deltas (`Daya & Biaya`)**: compares today's kWh against yesterday and this month against last month when prior history is available.
@@ -15,6 +19,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ### Changed
 - **PWA mobile topbar, status strip, and chart axes (`390px`)**: kept header on a single row, shortened `Kompresor` to `Komp` and forced single-line `RPM` values, and widened right-axis padding on Live charts so `Hz` labels no longer clip alongside `W` scale ticks.
 - **PWA desktop Follow Me card & setpoint input**: laid out Follow Me horizontally on desktop so `Arah Swing` fits above the fold, tightened `target_temp` input width with a dashed underline cue, and unified `W` unit spacing.
+- **Android version bump**: updated to `0.3.2` (`versionCode 7`) for in-place APK upgrades via persistent release signing.
 
 ## [0.3.1] - 2026-12-03
 
@@ -96,6 +101,7 @@ First public release combining the zero-dependency OpenWrt Go monitoring daemon/
 #### CI / CD (`.github/workflows/build-release.yml`)
 - Automated GitHub Actions builds for signed Android APK (`midea-ac-monitor-v*.apk`) and OpenWrt static binaries (`mipsle`, `arm64`, `amd64`), with automatic GitHub Release publishing on version tags.
 
+[0.3.2]: https://github.com/binolus/Midea-AC-monitor/releases/tag/v0.3.2
 [0.3.1]: https://github.com/binolus/Midea-AC-monitor/releases/tag/v0.3.1
 [0.3.0]: https://github.com/binolus/Midea-AC-monitor/releases/tag/v0.3.0
 [0.2.2]: https://github.com/binolus/Midea-AC-monitor/releases/tag/v0.2.2

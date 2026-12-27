@@ -26,6 +26,8 @@
   let tableSort = { mode: null, col: null, dir: "desc" };
   let lastTableExport = { mode: "live", headers: [], rows: [] };
 
+  const MIN_ACTIVE_HOUR_KWH = 0.0999;
+
   // Calendar state
   const initNow = new Date();
   let calYear = initNow.getFullYear();
@@ -1121,7 +1123,7 @@
     });
 
     const selRec = byDate[selectedCalDate];
-    if (!selRec || (selRec.used_kwh <= 0 && (!selRec.hours || !selRec.hours.some((v) => v > 0)))) {
+    if (!selRec || (selRec.used_kwh <= 0 && (!selRec.hours || !selRec.hours.some((v) => v >= MIN_ACTIVE_HOUR_KWH)))) {
       $("cal-detail-meter").textContent = "";
       $("cal-detail-kwh").textContent = "0,00 kWh".replace(",", lang === "en" ? "." : ",");
       $("cal-detail-cost").textContent = fmtIDR(0);
@@ -1133,7 +1135,7 @@
     const hrs = selRec.hours || [];
     const activeHrs = [];
     for (let h = 0; h < 24; h++) {
-      if ((hrs[h] || 0) > 0) activeHrs.push({ h, kwh: hrs[h] });
+      if ((hrs[h] || 0) >= MIN_ACTIVE_HOUR_KWH) activeHrs.push({ h, kwh: hrs[h] });
     }
 
     $("cal-detail-meter").textContent = selRec.start_kwh > 0
@@ -1282,7 +1284,7 @@
       const tariff = (payload && payload.tariff) || 0;
       const active = [];
       for (let h = 23; h >= 0; h--) {
-        if ((hours[h] || 0) > 0) active.push({ hour: h, kwh: hours[h], cost: hours[h] * tariff });
+        if ((hours[h] || 0) >= MIN_ACTIVE_HOUR_KWH) active.push({ hour: h, kwh: hours[h], cost: hours[h] * tariff });
       }
       if (active.length === 0) {
         meta.textContent = tr("tbl_hourly_empty_meta");
@@ -1522,7 +1524,7 @@
       $("chart-subtitle").textContent = tr("chart_hourly_sub");
       legendEl.innerHTML = '<span class="legend-item"><span class="legend-swatch" style="background:' + cAccent + '"></span>' + tr("leg_hourly") + "</span>";
 
-      const hours = currentHistory.today_hours || [];
+      const hours = (currentHistory.today_hours || []).map((v) => (v >= MIN_ACTIVE_HOUR_KWH ? v : 0));
       renderTable("hourly", { hours, tariff: currentHistory.tariff_idr });
 
       const maxKwh = Math.max(...hours, 0);
@@ -1684,25 +1686,42 @@
     }
   }
 
-  // Smooth touch-drag scrubbing at 1x zoom + mouse drag + tap at any zoom
+  // Touch/mouse scrubbing at 1x zoom; horizontal pan + tap-to-inspect at 2x/3x zoom
   const chartSvg = $("chart-svg");
   let dragPointerId = null;
   let tapStartX = 0;
   let tapStartY = 0;
+  let panStartScrollLeft = 0;
   let isTouchScrubbing = false;
+  let isMousePanning = false;
 
   chartSvg.addEventListener("pointerdown", (e) => {
     dragPointerId = e.pointerId;
     tapStartX = e.clientX;
     tapStartY = e.clientY;
     isTouchScrubbing = false;
-    if (e.pointerType === "mouse") {
+    isMousePanning = false;
+    const scrollEl = $("chart-scroll");
+    panStartScrollLeft = scrollEl ? scrollEl.scrollLeft : 0;
+    if (e.pointerType === "mouse" && chartZoom === 1) {
       pickChartPoint(e.clientX, e.clientY, e.target);
     }
   });
 
   chartSvg.addEventListener("pointermove", (e) => {
-    if (e.pointerType === "mouse" && e.buttons === 1) {
+    if (e.pointerType === "mouse" && e.buttons === 1 && e.pointerId === dragPointerId) {
+      if (chartZoom > 1) {
+        const dx = e.clientX - tapStartX;
+        if (!isMousePanning && Math.abs(dx) > 4) {
+          isMousePanning = true;
+          try { chartSvg.setPointerCapture(e.pointerId); } catch {}
+        }
+        if (isMousePanning) {
+          const scrollEl = $("chart-scroll");
+          if (scrollEl) scrollEl.scrollLeft = panStartScrollLeft - dx;
+        }
+        return;
+      }
       pickChartPoint(e.clientX, e.clientY, null);
       return;
     }
@@ -1721,16 +1740,18 @@
 
   function endChartPointer(e) {
     if (e.pointerId !== dragPointerId) return;
-    if (!isTouchScrubbing && Math.abs(e.clientX - tapStartX) < 10 && Math.abs(e.clientY - tapStartY) < 10) {
+    if (!isTouchScrubbing && !isMousePanning && Math.abs(e.clientX - tapStartX) < 10 && Math.abs(e.clientY - tapStartY) < 10) {
       pickChartPoint(e.clientX, e.clientY, e.target);
     }
     isTouchScrubbing = false;
+    isMousePanning = false;
     dragPointerId = null;
   }
 
   chartSvg.addEventListener("pointerup", endChartPointer);
   chartSvg.addEventListener("pointercancel", () => {
     isTouchScrubbing = false;
+    isMousePanning = false;
     dragPointerId = null;
   });
 

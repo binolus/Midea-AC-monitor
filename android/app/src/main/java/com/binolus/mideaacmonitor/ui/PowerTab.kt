@@ -45,6 +45,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.binolus.mideaacmonitor.MainViewModel
 import com.binolus.mideaacmonitor.UiState
+import com.binolus.mideaacmonitor.data.MIN_ACTIVE_HOUR_KWH
 import com.binolus.mideaacmonitor.i18n.L10n
 import java.time.Instant
 import java.time.LocalDate
@@ -364,7 +365,7 @@ fun PowerTab(ui: UiState, vm: MainViewModel) {
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Text(dateHeading, color = c.ink, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold)
-                if (selRec == null || (selRec.usedKwh <= 0 && selRec.hours.none { it > 0 })) {
+                if (selRec == null || (selRec.usedKwh <= 0 && selRec.hours.none { it >= MIN_ACTIVE_HOUR_KWH })) {
                     Text(
                         text = if (en) "No usage data recorded on this date." else "Tidak ada data pemakaian tercatat pada tanggal ini.",
                         color = c.inkMuted,
@@ -379,7 +380,7 @@ fun PowerTab(ui: UiState, vm: MainViewModel) {
                             fontSize = 12.sp
                         )
                     }
-                    val activeHours = selRec.hours.mapIndexedNotNull { h, v -> if (v > 0) h to v else null }
+                    val activeHours = selRec.hours.mapIndexedNotNull { h, v -> if (v >= MIN_ACTIVE_HOUR_KWH) h to v else null }
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         CostBentoTile(if (en) "Energy" else "Energi", L10n.fmtNum(lang, selRec.usedKwh, 2) + " kWh", "", c.surfaceLowest, Modifier.weight(1f))
                         CostBentoTile(if (en) "Est. Cost" else "Biaya", L10n.fmtIdr(lang, selRec.usedKwh * tariff), "", c.surfaceLowest, Modifier.weight(1f))
