@@ -1,26 +1,38 @@
 <p align="center">
-  <img src="go-app/web/favicon.svg" alt="Midea AC Monitor" width="96" />
+  <img src="go-app/web/favicon.svg" alt="Ikon Midea AC Monitor pemantau daya dan remote LAN lokal AC Midea" width="96" />
 </p>
 
 <h1 align="center">Midea AC Monitor</h1>
 
 <p align="center">
-  <strong>Dasbor pemantau daya, remote kontrol, dan otomasi AC Inverter Midea 100% lokal di router OpenWrt.</strong><br/>
-  Single Binary Go • Tanpa Cloud • Tanpa Home Assistant • Ramah NAND Flash Router • Hitung Tarif PLN Real-Time.
+  <strong>Pemantau daya listrik (Watt &amp; tarif PLN), remote kontrol LAN, aplikasi Android native, dan otomasi 24/7 AC Inverter Midea 100% lokal di router OpenWrt dalam satu biner Go statis.</strong><br/>
+  Tanpa Cloud • Tanpa Home Assistant • Ramah NAND Flash Router • Hitung Tarif PLN Real-Time.
+</p>
+
+<p align="center">
+  <a href="https://binolus.loc.cc/Midea-AC-monitor/"><strong>Halaman Resmi (binolus.loc.cc/Midea-AC-monitor)</strong></a> •
+  <a href="https://github.com/binolus/Midea-AC-monitor/releases/latest"><strong>Rilis Terbaru</strong></a> •
+  <a href="README.md">English</a> • <strong>Bahasa Indonesia</strong>
 </p>
 
 <p align="center">
   <img src="https://img.shields.io/badge/Go-1.24+-00ADD8?style=for-the-badge&logo=go&logoColor=white" alt="Go 1.24+" />
-  <img src="https://img.shields.io/badge/Platform-OpenWrt%20%7C%20Linux-0B6678?style=for-the-badge&logo=openwrt&logoColor=white" alt="OpenWrt dan Linux" />
-  <img src="https://img.shields.io/badge/UI-PWA%20Mobile%20%26%20Desktop-1976D2?style=for-the-badge" alt="PWA Mobile dan Desktop" />
+  <img src="https://img.shields.io/badge/Platform-OpenWrt%20%7C%20Linux%20%7C%20Android-0B6678?style=for-the-badge&logo=openwrt&logoColor=white" alt="OpenWrt, Linux, dan Android" />
+  <img src="https://img.shields.io/badge/UI-PWA%20%26%20Jetpack%20Compose-1976D2?style=for-the-badge" alt="PWA dan Aplikasi Android Jetpack Compose" />
   <a href="LICENSE">
-    <img src="https://img.shields.io/github/license/binolus/Midea-AC-monitor?color=1E9E5A&style=for-the-badge" alt="MIT License" />
+    <img src="https://img.shields.io/github/license/binolus/Midea-AC-monitor?color=1E9E5A&style=for-the-badge" alt="Lisensi MIT" />
   </a>
 </p>
 
-<p align="center">
-  <a href="README.md">English</a> • <strong>Bahasa Indonesia</strong>
-</p>
+## Ringkasan Spesifikasi
+
+| Aspek | Detail |
+| :--- | :--- |
+| **Server Router** | Satu biner statis Go 1.24+ (`CGO_ENABLED=0`, RAM < 10 MB di OpenWrt MT7621) |
+| **Antarmuka Klien** | PWA 2 bahasa bawaan (ID/EN) + aplikasi Android native Kotlin Jetpack Compose & widget |
+| **Protokol** | Midea LAN V3 lokal (`0xC0` / `0xC1`), tanpa cloud setelah ambil token sekali |
+| **Halaman Resmi & Rilis** | [binolus.loc.cc/Midea-AC-monitor](https://binolus.loc.cc/Midea-AC-monitor/) · [GitHub Releases](https://github.com/binolus/Midea-AC-monitor/releases/latest) |
+| **Lisensi** | Lisensi MIT ([LICENSE](LICENSE)) |
 
 ---
 

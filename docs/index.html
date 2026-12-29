@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Midea AC Monitor - Local OpenWrt Go Binary, LAN Remote &amp; Watt Cost Tracker</title>
+  <meta name="description" content="100% local Midea Inverter AC LAN monitor, real-time Watt and PLN cost tracker, PWA remote, native Android app, and OpenWrt automation in one Go binary.">
+  <meta name="keywords" content="Midea AC Monitor, Midea Inverter AC LAN, OpenWrt AC monitor, Midea LAN V3 Go, monitor watt AC Midea, tarif PLN AC, Anti-Bego, Anti-Overcool, Midea PWA remote, open source">
+  <meta name="author" content="binolus">
+  <meta name="robots" content="index, follow">
+  <link rel="canonical" href="https://binolus.loc.cc/Midea-AC-monitor/">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+
+  <!-- Open Graph -->
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://binolus.loc.cc/Midea-AC-monitor/">
+  <meta property="og:title" content="Midea AC Monitor - Local LAN Power Monitor &amp; OpenWrt AC Remote">
+  <meta property="og:description" content="Single static Go binary for OpenWrt and Linux plus native Android client. Track live Watts, PLN electricity cost, 6 PCB sensors, and 24/7 router automations with zero cloud.">
+  <meta property="og:image" content="https://binolus.loc.cc/og-image.jpg">
+
+  <!-- Twitter Card -->
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Midea AC Monitor - Local LAN Power Monitor &amp; OpenWrt AC Remote">
+  <meta name="twitter:description" content="100% local Midea Inverter AC LAN monitor, PWA remote, native Android app, and 24/7 OpenWrt router automation. MIT licensed.">
+  <meta name="twitter:image" content="https://binolus.loc.cc/og-image.jpg">
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "Midea AC Monitor",
+    "operatingSystem": "OpenWrt, Linux, Android",
+    "applicationCategory": "UtilitiesApplication",
+    "softwareVersion": "0.3.2",
+    "offers": {
+      "@type": "Offer",
+      "price": "0",
+      "priceCurrency": "USD"
+    },
+    "license": "https://opensource.org/licenses/MIT",
+    "url": "https://binolus.loc.cc/Midea-AC-monitor/",
+    "downloadUrl": "https://github.com/binolus/Midea-AC-monitor/releases/latest",
+    "codeRepository": "https://github.com/binolus/Midea-AC-monitor",
+    "description": "100% local Midea Inverter AC LAN V3 monitor, real-time Watt and electricity cost tracker, built-in PWA remote, native Android client, and 24/7 OpenWrt router automation compiled into a single static Go binary.",
+    "author": {
+      "@type": "Person",
+      "name": "binolus",
+      "url": "https://binolus.loc.cc/"
+    }
+  }
+  </script>
+
+  <style>
+    :root {
+      --canvas: #F4F5F7;
+      --surface: #FFFFFF;
+      --panel: #EBEEF2;
+      --ink: #12161C;
+      --ink-sec: #4A5463;
+      --ink-tert: #5F6B7C;
+      --divider: #E1E5EC;
+      --border: #C7CFD9;
+      --accent: #005FCC;
+      --accent-hover: #004CA6;
+      --accent-tint: #E8F1FC;
+      --on-accent: #FFFFFF;
+      --radius-lg: 16px;
+      --radius-md: 12px;
+      --radius-pill: 999px;
+      --max-w: 1020px;
+    }
+
+    [data-theme="dark"] {
+      --canvas: #111317;
+      --surface: #1A1E24;
+      --panel: #232830;
+      --ink: #F3F5F8;
+      --ink-sec: #A7B1C0;
+      --ink-tert: #8794A6;
+      --divider: #2A303B;
+      --border: #38404F;
+      --accent: #58A6FF;
+      --accent-hover: #79B8FF;
+      --accent-tint: #172B44;
+      --on-accent: #0A0E14;
+    }
+
+    * { box-sizing: border-box; }
+    html {
+      scroll-behavior: smooth; background: var(--canvas); color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      line-height: 1.55; -webkit-font-smoothing: antialiased;
+    }
+    body { margin: 0; background: var(--canvas); color: var(--ink); overflow-x: hidden; }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+    .container { max-width: var(--max-w); margin: 0 auto; padding: 0 20px; }
+
+    .topbar { position: sticky; top: 0; z-index: 20; background: var(--surface); border-bottom: 1px solid var(--divider); }
+    .topbar-inner { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 60px; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; color: var(--ink); font-weight: 700; font-size: 16px; }
+    .brand:hover { text-decoration: none; }
+    .brand-badge {
+      font-size: 12px; font-weight: 600; padding: 2px 8px;
+      border-radius: var(--radius-pill); background: var(--accent-tint); color: var(--accent);
+    }
+    .topbar-actions { display: flex; align-items: center; gap: 8px; }
+    .ctrl-btn {
+      display: inline-flex; align-items: center; justify-content: center;
+      min-height: 36px; padding: 0 12px; border-radius: var(--radius-pill);
+      border: 1px solid var(--border); background: var(--surface); color: var(--ink);
+      font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+    .ctrl-btn:hover { background: var(--panel); text-decoration: none; }
+
+    .hero { padding: 44px 0 32px; }
+    .eyebrow { font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent); margin-bottom: 10px; }
+    h1 { margin: 0 0 14px; font-size: clamp(28px, 4.4vw, 42px); line-height: 1.15; letter-spacing: -0.025em; max-width: 840px; }
+    .lead { margin: 0 0 24px; font-size: 16px; color: var(--ink-sec); max-width: 740px; }
+
+    .cta-row { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 24px; }
+    .btn-primary, .btn-secondary {
+      display: inline-flex; align-items: center; justify-content: center;
+      min-height: 48px; padding: 0 22px; border-radius: var(--radius-pill);
+      font-size: 15px; font-weight: 600; text-decoration: none; transition: background 0.15s ease;
+    }
+    .btn-primary { background: var(--accent); color: var(--on-accent); border: 1px solid transparent; }
+    .btn-primary:hover { background: var(--accent-hover); text-decoration: none; }
+    .btn-secondary { background: var(--surface); color: var(--ink); border: 1px solid var(--border); }
+    .btn-secondary:hover { background: var(--panel); text-decoration: none; }
+
+    .spec-strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; max-width: 780px; }
+    .spec-well { background: var(--surface); border: 1px solid var(--divider); border-radius: var(--radius-md); padding: 12px 14px; }
+    .spec-label { display: block; font-size: 12px; color: var(--ink-tert); margin-bottom: 2px; }
+    .spec-value { font-size: 15px; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
+
+    section { padding: 24px 0; }
+    .section-kicker { font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-tert); margin: 0 0 6px; }
+    h2 { margin: 0 0 16px; font-size: 24px; line-height: 1.25; letter-spacing: -0.02em; }
+
+    .card { background: var(--surface); border: 1px solid var(--divider); border-radius: var(--radius-lg); padding: 20px; }
+    .feature-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    .feature-card h3 { margin: 0 0 6px; font-size: 16px; color: var(--ink); }
+    .feature-card p { margin: 0; font-size: 14px; color: var(--ink-sec); }
+
+    .table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--divider); border-radius: var(--radius-lg); }
+    table { width: 100%; border-collapse: collapse; min-width: 600px; font-size: 14px; }
+    th, td { text-align: left; padding: 13px 16px; border-bottom: 1px solid var(--divider); vertical-align: top; }
+    tr:last-child td { border-bottom: none; }
+    th { font-size: 13px; font-weight: 700; color: var(--ink-sec); background: var(--panel); }
+
+    .two-col { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    ol.steps, ul.notes-list { margin: 0; padding-left: 20px; display: grid; gap: 10px; font-size: 14px; color: var(--ink-sec); }
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12.5px; padding: 2px 6px; border-radius: 6px;
+      background: var(--panel); color: var(--ink);
+    }
+
+    footer {
+      margin-top: 28px; border-top: 1px solid var(--divider);
+      background: var(--surface); padding: 24px 0 36px; font-size: 13px; color: var(--ink-sec);
+    }
+    .footer-inner { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
+    .footer-links { display: flex; flex-wrap: wrap; gap: 16px; }
+
+    @media (max-width: 780px) {
+      .hero { padding: 28px 0 24px; }
+      .feature-grid, .two-col { grid-template-columns: 1fr; }
+      .spec-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 440px) {
+      .spec-strip { grid-template-columns: 1fr; }
+      .ctrl-btn { padding: 0 10px; font-size: 12px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a class="brand" href="./">
+        <span>Midea AC Monitor</span>
+        <span class="brand-badge" id="version-badge">v0.3.2</span>
+      </a>
+      <div class="topbar-actions">
+        <button type="button" class="ctrl-btn" id="lang-toggle" aria-label="Switch language">ID</button>
+        <button type="button" class="ctrl-btn" id="theme-toggle" aria-label="Toggle dark theme">Dark</button>
+        <a class="ctrl-btn" href="https://github.com/binolus/Midea-AC-monitor" rel="noopener">GitHub</a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="container">
+        <div class="eyebrow" data-en="OpenWrt · Linux · Single Static Go Binary · Native Android App" data-id="OpenWrt · Linux · Satu Biner Go Statis · Aplikasi Android Native">
+          OpenWrt · Linux · Single Static Go Binary · Native Android App
+        </div>
+        <h1 data-en="100% Local Power Monitor, LAN Remote &amp; Automation for Midea Inverter ACs" data-id="Pemantau Daya, Remote LAN &amp; Otomasi 100% Lokal untuk AC Inverter Midea">
+          100% Local Power Monitor, LAN Remote &amp; Automation for Midea Inverter ACs
+        </h1>
+        <p class="lead"
+           data-en="Run the full Midea LAN V3 client, real-time Watt and PLN electricity cost tracker, 24/7 router automations, and bilingual PWA right on your OpenWrt router with under 10 MB RAM, zero cloud, and no Home Assistant required."
+           data-id="Jalankan klien Midea LAN V3, pemantau Watt &amp; tarif listrik PLN real-time, otomasi router 24/7, serta PWA 2 bahasa langsung di router OpenWrt dengan RAM di bawah 10 MB, tanpa cloud, dan tanpa Home Assistant.">
+          Run the full Midea LAN V3 client, real-time Watt and PLN electricity cost tracker, 24/7 router automations, and bilingual PWA right on your OpenWrt router with under 10 MB RAM, zero cloud, and no Home Assistant required.
+        </p>
+
+        <div class="cta-row">
+          <a class="btn-primary" id="download-btn" href="https://github.com/binolus/Midea-AC-monitor/releases/latest" rel="noopener"
+             data-en="Download Release (v0.3.2)" data-id="Unduh Rilis (v0.3.2)">Download Release (v0.3.2)</a>
+          <a class="btn-secondary" href="https://github.com/binolus/Midea-AC-monitor" rel="noopener"
+             data-en="View Source on GitHub" data-id="Lihat Kode di GitHub">View Source on GitHub</a>
+        </div>
+
+        <div class="spec-strip">
+          <div class="spec-well">
+            <span class="spec-label" data-en="Router Footprint" data-id="Memori Router">Router Footprint</span>
+            <span class="spec-value">&lt; 10 MB RAM</span>
+          </div>
+          <div class="spec-well">
+            <span class="spec-label" data-en="Dependencies" data-id="Dependensi">Dependencies</span>
+            <span class="spec-value" data-en="Zero (Go Static)" data-id="Nihil (Go Statis)">Zero (Go Static)</span>
+          </div>
+          <div class="spec-well">
+            <span class="spec-label" data-en="History" data-id="Riwayat">History</span>
+            <span class="spec-value" data-en="10 Years (Flash-Safe)" data-id="10 Tahun (Aman Flash)">10 Years (Flash-Safe)</span>
+          </div>
+          <div class="spec-well">
+            <span class="spec-label" data-en="License" data-id="Lisensi">License</span>
+            <span class="spec-value">MIT</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="container">
+        <p class="section-kicker" data-en="Capabilities" data-id="Fitur Utama">Capabilities</p>
+        <h2 data-en="Everything You Need on Local LAN" data-id="Lengkap di Jaringan LAN Lokal">Everything You Need on Local LAN</h2>
+        <div class="feature-grid">
+          <article class="card feature-card">
+            <h3 data-en="Instant LAN Remote &amp; 6 PCB Sensors" data-id="Remote LAN Cepat &amp; 6 Sensor PCB">Instant LAN Remote &amp; 6 PCB Sensors</h3>
+            <p data-en="Control power, 0.5 °C setpoint steps, modes, swing, ECO, Turbo, Sleep, and indoor LED display while reading T1–T4 temperatures, compressor Hz, and fan RPM." data-id="Atur daya, target suhu 0,5 °C, mode, swing, ECO, Turbo, Sleep, dan layar LED unit sambil membaca suhu T1–T4, frekuensi kompresor Hz, serta RPM kipas.">Control power, 0.5 °C setpoint steps, modes, swing, ECO, Turbo, Sleep, and indoor LED display while reading T1–T4 temperatures, compressor Hz, and fan RPM.</p>
+          </article>
+          <article class="card feature-card">
+            <h3 data-en="Live Watt &amp; PLN Cost Calendar" data-id="Watt Real-Time &amp; Kalender Tarif PLN">Live Watt &amp; PLN Cost Calendar</h3>
+            <p data-en="Estimates live Watts from internal +0.01 kWh ticks, calculates hourly/daily/monthly electricity bills with Indonesian PLN presets, and stores 10 years of daily logs flash-safely." data-id="Hitung estimasi Watt dari kenaikan internal +0,01 kWh, pantau biaya listrik per jam/hari/bulan dengan preset tarif PLN, dan simpan riwayat 10 tahun secara ramah NAND flash.">Estimates live Watts from internal +0.01 kWh ticks, calculates hourly/daily/monthly electricity bills with Indonesian PLN presets, and stores 10 years of daily logs flash-safely.</p>
+          </article>
+          <article class="card feature-card">
+            <h3 data-en="24/7 Router Automations" data-id="Otomasi Router 24/7">24/7 Router Automations</h3>
+            <p data-en="Anti-Bego boosts stalled low-Hz cooling silently; Anti-Overcool nudges setpoint +1 °C to trigger compressor cut-off; plus router-managed 1/2/4/6-hour auto-off timers." data-id="Anti-Bego menyalakan Turbo diam-diam saat kompresor tertahan di Hz rendah; Anti-Overcool menggeser target +1 °C agar kompresor cut-off; lengkap dengan timer mati 1/2/4/6 jam.">Anti-Bego boosts stalled low-Hz cooling silently; Anti-Overcool nudges setpoint +1 °C to trigger compressor cut-off; plus router-managed 1/2/4/6-hour auto-off timers.</p>
+          </article>
+          <article class="card feature-card">
+            <h3 data-en="Native Android App, Widget &amp; Tailscale" data-id="Aplikasi Android Native, Widget &amp; Tailscale">Native Android App, Widget &amp; Tailscale</h3>
+            <p data-en="Jetpack Compose Android app with automatic LAN-to-Tailscale fallback, live home-screen widget, Quick Settings tile, interactive zoom charts, and external ESP32 Follow Me bridge." data-id="Aplikasi Android Jetpack Compose dengan fallback otomatis LAN ke Tailscale, widget layar utama, Quick Settings tile, grafik zoom interaktif, dan dukungan sensor Follow Me ESP32.">Jetpack Compose Android app with automatic LAN-to-Tailscale fallback, live home-screen widget, Quick Settings tile, interactive zoom charts, and external ESP32 Follow Me bridge.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="container">
+        <p class="section-kicker" data-en="Telemetry &amp; Automation" data-id="Telemetri &amp; Otomasi">Telemetry &amp; Automation</p>
+        <h2 data-en="Monitored Hardware Metrics" data-id="Metrik Hardware yang Dipantau">Monitored Hardware Metrics</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th data-en="Category" data-id="Kategori">Category</th>
+                <th data-en="Metric" data-id="Parameter">Metric</th>
+                <th data-en="Protocol Source" data-id="Sumber Protokol">Protocol Source</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td data-en="Room Temperature" data-id="Suhu Ruang">Room Temperature</td>
+                <td><code>T1</code> (Indoor / External Follow Me)</td>
+                <td><code>0xC0</code> status frame (0.5 °C)</td>
+              </tr>
+              <tr>
+                <td data-en="Indoor Coil" data-id="Koil Indoor">Indoor Coil</td>
+                <td><code>T2</code> (Evaporator)</td>
+                <td>Telemetry Group 1 / <code>0xC1</code></td>
+              </tr>
+              <tr>
+                <td data-en="Outdoor Sensors" data-id="Sensor Outdoor">Outdoor Sensors</td>
+                <td><code>T3</code> (Condenser) &amp; <code>T4</code> (Ambient)</td>
+                <td>Telemetry Group 1 &amp; <code>0xC0</code></td>
+              </tr>
+              <tr>
+                <td data-en="Inverter Mechanics" data-id="Mekanik Inverter">Inverter Mechanics</td>
+                <td>Compressor <code>Hz</code> &amp; Indoor Fan <code>RPM</code></td>
+                <td>Telemetry Group 1 &amp; Group 2</td>
+              </tr>
+              <tr>
+                <td data-en="Energy &amp; Power" data-id="Energi &amp; Daya">Energy &amp; Power</td>
+                <td>Total <code>kWh</code>, Live <code>Watts</code>, Cost/hr</td>
+                <td>Internal BCD counter (<code>0xC1 Group 4</code>)</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="container">
+        <div class="two-col">
+          <div class="card">
+            <p class="section-kicker" data-en="Deployment" data-id="Instalasi">Deployment</p>
+            <h2 data-en="Quick OpenWrt Setup" data-id="Pasang Cepat di OpenWrt">Quick OpenWrt Setup</h2>
+            <ol class="steps">
+              <li data-en="Fetch your Midea LAN V3 token and key once with python probe.py and save them to config.json." data-id="Ambil token dan key Midea LAN V3 sekali saja lewat python probe.py lalu simpan ke config.json.">Fetch your Midea LAN V3 token and key once with python probe.py and save them to config.json.</li>
+              <li data-en="Copy the static Go binary (MIPSLE, ARM64, or AMD64) and procd init script to your OpenWrt router." data-id="Salin biner Go statis (MIPSLE, ARM64, atau AMD64) beserta skrip init procd ke router OpenWrt.">Copy the static Go binary (MIPSLE, ARM64, or AMD64) and procd init script to your OpenWrt router.</li>
+              <li data-en="Enable the service and open http://&lt;ROUTER-IP&gt;:14123 in your browser or pair the Android APK." data-id="Aktifkan layanan lalu buka http://&lt;IP-ROUTER&gt;:14123 di browser atau hubungkan APK Android.">Enable the service and open http://&lt;ROUTER-IP&gt;:14123 in your browser or pair the Android APK.</li>
+            </ol>
+          </div>
+          <div class="card">
+            <p class="section-kicker" data-en="Architecture" data-id="Arsitektur">Architecture</p>
+            <h2 data-en="Flash-Safe &amp; Local API" data-id="Ramah Flash &amp; REST API Lokal">Flash-Safe &amp; Local API</h2>
+            <ul class="notes-list">
+              <li data-en="10-second live telemetry stays in RAM and /tmp; router NAND flash is written only on +0.01 kWh increments." data-id="Sampel live 10 detik disimpan di RAM dan /tmp; NAND flash router hanya ditulis saat meteran naik +0,01 kWh.">10-second live telemetry stays in RAM and /tmp; router NAND flash is written only on +0.01 kWh increments.</li>
+              <li><code>GET /api/status</code> &amp; <code>/api/history</code> <span data-en="expose live metrics, diagnostics, and 30-day logs." data-id="menyediakan metrik live, diagnosa, dan riwayat 30 hari.">expose live metrics, diagnostics, and 30-day logs.</span></li>
+              <li><code>POST /api/control</code> &amp; <code>/api/follow-me</code> <span data-en="allow instant LAN commands and external room sensors." data-id="mendukung kontrol LAN instan dan sensor suhu ruang eksternal.">allow instant LAN commands and external room sensors.</span></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container footer-inner">
+      <div>
+        <strong style="color:var(--ink);">Midea AC Monitor</strong> ·
+        <span data-en="Independent local LAN monitoring project, not affiliated with Midea Group. Licensed under MIT." data-id="Proyek pemantau LAN lokal independen, tidak berafiliasi dengan Midea Group. Lisensi MIT.">
+          Independent local LAN monitoring project, not affiliated with Midea Group. Licensed under MIT.
+        </span>
+      </div>
+      <div class="footer-links">
+        <a href="https://binolus.loc.cc/" rel="noopener">binolus.loc.cc</a>
+        <a href="https://github.com/binolus/Midea-AC-monitor" rel="noopener">GitHub</a>
+        <a href="https://github.com/binolus/Midea-AC-monitor/releases" rel="noopener">Releases</a>
+        <a href="https://github.com/binolus/Midea-AC-monitor/blob/main/LICENSE" rel="noopener">MIT</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      var lang = (navigator.language || "").toLowerCase().startsWith("id") ? "id" : "en";
+      var dark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+      var latestTag = "v0.3.2";
+
+      var langBtn = document.getElementById("lang-toggle");
+      var themeBtn = document.getElementById("theme-toggle");
+      var dlBtn = document.getElementById("download-btn");
+      var verBadge = document.getElementById("version-badge");
+
+      function updateDownloadText() {
+        dlBtn.textContent = lang === "id" ? ("Unduh Rilis (" + latestTag + ")") : ("Download Release (" + latestTag + ")");
+        verBadge.textContent = latestTag;
+      }
+
+      function applyLang() {
+        document.documentElement.lang = lang;
+        document.querySelectorAll("[data-en][data-id]").forEach(function (el) {
+          el.textContent = el.getAttribute("data-" + lang);
+        });
+        langBtn.textContent = lang === "id" ? "EN" : "ID";
+        updateDownloadText();
+      }
+
+      function applyTheme() {
+        document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
+        themeBtn.textContent = dark ? (lang === "id" ? "Terang" : "Light") : (lang === "id" ? "Gelap" : "Dark");
+      }
+
+      langBtn.addEventListener("click", function () {
+        lang = lang === "id" ? "en" : "id";
+        applyLang();
+        applyTheme();
+      });
+
+      themeBtn.addEventListener("click", function () {
+        dark = !dark;
+        applyTheme();
+      });
+
+      applyLang();
+      applyTheme();
+
+      fetch("https://api.github.com/repos/binolus/Midea-AC-monitor/releases/latest", { headers: { Accept: "application/vnd.github+json" } })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (data) {
+          if (!data || !data.tag_name) return;
+          latestTag = data.tag_name;
+          if (data.html_url) dlBtn.href = data.html_url;
+          updateDownloadText();
+        })
+        .catch(function () {});
+    })();
+  </script>
+</body>
+</html>

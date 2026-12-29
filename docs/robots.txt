@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://binolus.loc.cc/Midea-AC-monitor/sitemap.xml
